@@ -1,8 +1,8 @@
 # Project Status
 
 ## Current Stage
-- Branch: `07-api-tool`
-- Step: 7 - API Tool Calling (Native)
+- Branch: `11-mcp-client`
+- Step: 11 - MCP Client
 
 ## Completed Stages
 | Step | Branch | Description | Status |
@@ -14,29 +14,27 @@
 | 4 | 04-frontend-backend | Frontend + Backend | ✅ Complete |
 | 5 | 05-hallucination | Hallucination Demo | ✅ Complete |
 | 6 | 06-manual-tool | Manual Tool Calling | ✅ Complete |
-| 7 | 07-api-tool | API Tool Calling (Native) | ✅ Complete |
+| 7 | 07-api-tool | API Tool Calling | ✅ Complete |
+| 8 | 08-multi-tool | Multi-Tool Agent | ✅ Complete |
+| 9 | 09-agentic-loop | Agentic Loop | ✅ Complete |
+| 10 | 10-mcp-server | MCP Server | ✅ Complete |
+| 11 | 11-mcp-client | MCP Client | ✅ Complete |
 
 ## In Progress
-- [ ] Step 8: Multi-Tool Agent
+- [ ] Step 12: Multi-Tool MCP Server
 
 ## Notes
-- **Step 7 Completed** - Native tool calling with JSON Schema
-  - Define tools as JSON Schema
-  - API returns structured tool_call response
-  - Schema validated by API
-  - Production-ready pattern
-
-## Comparison: Manual vs Native
-| Aspect | Manual (Step 6) | Native (Step 7) |
-|--------|-----------------|-----------------|
-| JSON Parsing | Manual (fragile) | API handles |
-| Validation | None | Schema validated |
-| Reliability | Low | High |
-| Production | Not recommended | Standard approach |
+- **Step 11 Completed** - MCP Client implementation
+  - Connects to MCP server via stdio transport
+  - Discovers tools dynamically at runtime
+  - Calls tools through standardized protocol
+  - Any MCP client can talk to any MCP server
 
 ## Running
 ```bash
-export DEEPSEEK_API_KEY=your_key_here
-go run ./cmd/step7
-# Ask: "What's the weather in Paris?"
+# First build step 10
+go build -o bin/step10 ./cmd/step10
+
+# Then run step 11
+go run ./cmd/step11
 ```
