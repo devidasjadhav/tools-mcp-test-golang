@@ -43,9 +43,15 @@ type ChatRequest struct {
 	Message string `json:"message"`
 }
 
+type TraceItem struct {
+	Type    string `json:"type"`
+	Label   string `json:"label"`
+	Content string `json:"content"`
+}
+
 type ChatResponse struct {
 	Response       string                   `json:"response"`
-	Trace          []string                 `json:"trace,omitempty"`
+	Trace          []TraceItem              `json:"trace,omitempty"`
 	Iterations     int                      `json:"iterations,omitempty"`
 	ToolCalls      []map[string]interface{} `json:"tool_calls,omitempty"`
 	StructuredData map[string]interface{}   `json:"structured_data,omitempty"`
@@ -91,8 +97,10 @@ func newMCPAgent(apiKey string, mcpSession *mcp.ClientSession) (*MCPAgent, error
 	}, nil
 }
 
-func (a *MCPAgent) run(ctx context.Context, userMessage string) (string, []string, int, error) {
-	trace := []string{fmt.Sprintf("User: %s", userMessage)}
+func (a *MCPAgent) run(ctx context.Context, userMessage string) (string, []TraceItem, int, error) {
+	trace := []TraceItem{
+		{Type: "user", Label: "User Query", Content: userMessage},
+	}
 
 	messages := []openai.ChatCompletionMessageParamUnion{
 		openai.SystemMessage("You are a helpful assistant. Use tools when needed. Continue calling tools until you have all information to answer fully."),
@@ -100,7 +108,11 @@ func (a *MCPAgent) run(ctx context.Context, userMessage string) (string, []strin
 	}
 
 	for iter := 0; iter < a.maxIter; iter++ {
-		trace = append(trace, fmt.Sprintf("--- Iteration %d ---", iter+1))
+		trace = append(trace, TraceItem{
+			Type:    "llm",
+			Label:   fmt.Sprintf("Iteration %d", iter+1),
+			Content: "Calling LLM with conversation history",
+		})
 
 		// Call LLM with tools
 		params := openai.ChatCompletionNewParams{
@@ -125,7 +137,11 @@ func (a *MCPAgent) run(ctx context.Context, userMessage string) (string, []strin
 		// Check if LLM wants to call tools
 		if len(choice.Message.ToolCalls) == 0 {
 			// No more tool calls - we have final answer
-			trace = append(trace, fmt.Sprintf("Final Answer: %s", choice.Message.Content))
+			trace = append(trace, TraceItem{
+				Type:    "result",
+				Label:   "Final Answer",
+				Content: choice.Message.Content,
+			})
 			return choice.Message.Content, trace, iter + 1, nil
 		}
 
@@ -137,7 +153,11 @@ func (a *MCPAgent) run(ctx context.Context, userMessage string) (string, []strin
 			toolName := tc.Function.Name
 			toolArgs := tc.Function.Arguments
 
-			trace = append(trace, fmt.Sprintf("Tool Call: %s(%s)", toolName, toolArgs))
+			trace = append(trace, TraceItem{
+				Type:    "tool",
+				Label:   fmt.Sprintf("Tool Call: %s", toolName),
+				Content: toolArgs,
+			})
 
 			// Call tool via MCP
 			result, err := a.mcpSession.CallTool(ctx, &mcp.CallToolParams{
@@ -158,7 +178,11 @@ func (a *MCPAgent) run(ctx context.Context, userMessage string) (string, []strin
 				resultText = "No result"
 			}
 
-			trace = append(trace, fmt.Sprintf("Tool Result: %s", resultText))
+			trace = append(trace, TraceItem{
+				Type:    "result",
+				Label:   "Tool Result",
+				Content: resultText,
+			})
 
 			// Add tool result to messages
 			messages = append(messages, openai.ToolMessage(resultText, tc.ID))
