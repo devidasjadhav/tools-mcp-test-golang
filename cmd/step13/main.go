@@ -177,7 +177,7 @@ func main() {
 
 	// Launch MCP server (step 12) as subprocess
 	fmt.Println("🚀 Launching MCP server...")
-	serverCmd := exec.Command("go", "run", "./cmd/step12")
+	serverCmd := exec.Command("./bin/step12")
 	transport := &mcp.CommandTransport{Command: serverCmd}
 
 	// Connect MCP client
