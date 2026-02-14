@@ -248,29 +248,17 @@ func main() {
 		choice := resp.Choices[0]
 		response := ChatResponse{}
 
-		// Check for tool calls
-		var toolCalls []struct {
-			ID       string `json:"id"`
-			Function struct {
-				Name      string          `json:"name"`
-				Arguments json.RawMessage `json:"arguments"`
-			} `json:"function"`
-		}
-
-		if tcRaw, ok := choice.Message.JSON.ExtraFields["tool_calls"]; ok {
-			json.Unmarshal([]byte(tcRaw.Raw()), &toolCalls)
-		}
-
-		if len(toolCalls) > 0 {
-			toolCall := toolCalls[0]
+		// Check for tool calls using SDK's parsed field
+		if len(choice.Message.ToolCalls) > 0 {
+			toolCall := choice.Message.ToolCalls[0]
 			toolName := toolCall.Function.Name
-			
+
 			// Parse arguments
 			var args map[string]interface{}
-			json.Unmarshal(toolCall.Function.Arguments, &args)
-			
+			json.Unmarshal([]byte(toolCall.Function.Arguments), &args)
+
 			argsJSON, _ := json.Marshal(args)
-			
+
 			// Execute tool
 			var result string
 			switch toolName {
@@ -283,22 +271,23 @@ func main() {
 			default:
 				result = fmt.Sprintf(`{"error": "Unknown tool: %s"}`, toolName)
 			}
-			
+
 			response.ToolUsed = toolName
 			response.ToolArgs = string(argsJSON)
 			response.ToolResult = result
-			
+
 			// Get final response with tool result
+			// CRITICAL: Use ToolMessage with tool_call_id, and preserve assistant's message
 			finalResp, err := client.Chat.Completions.New(ctx, openai.ChatCompletionNewParams{
 				Model: openai.ChatModel("deepseek-chat"),
 				Messages: []openai.ChatCompletionMessageParamUnion{
 					openai.SystemMessage("You are a helpful assistant. Use the tool results to answer naturally."),
 					openai.UserMessage(req.Message),
-					openai.AssistantMessage(fmt.Sprintf("I used the %s tool.", toolName)),
-					openai.UserMessage(fmt.Sprintf("Tool result: %s", result)),
+					choice.Message.ToParam(), // Preserve assistant's message with tool_calls
+					openai.ToolMessage(result, toolCall.ID), // Proper tool message with tool_call_id
 				},
 			})
-			
+
 			if err == nil && len(finalResp.Choices) > 0 {
 				response.Response = finalResp.Choices[0].Message.Content
 			} else {
