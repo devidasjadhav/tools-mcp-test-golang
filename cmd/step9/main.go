@@ -157,32 +157,23 @@ func (a *Agent) Run(ctx context.Context, userMessage string) (string, []TraceIte
 		choice := resp.Choices[0]
 		totalTokens += resp.Usage.TotalTokens
 
-		// Check for tool calls
-		var toolCalls []struct {
-			ID       string `json:"id"`
-			Function struct {
-				Name      string          `json:"name"`
-				Arguments json.RawMessage `json:"arguments"`
-			} `json:"function"`
-		}
-
-		if tcRaw, ok := choice.Message.JSON.ExtraFields["tool_calls"]; ok {
-			json.Unmarshal([]byte(tcRaw.Raw()), &toolCalls)
-		}
-
-		if len(toolCalls) == 0 {
+		// Check for tool calls using SDK's parsed field
+		if len(choice.Message.ToolCalls) == 0 {
 			// No more tool calls - we have final answer
 			trace = append(trace, TraceItem{"result", "Final Answer", choice.Message.Content})
 			return choice.Message.Content, trace, iter + 1, totalTokens, nil
 		}
 
+		// Add assistant's message with tool_calls to history
+		messages = append(messages, choice.Message.ToParam())
+
 		// Process tool calls
-		for _, tc := range toolCalls {
+		for _, tc := range choice.Message.ToolCalls {
 			toolName := tc.Function.Name
 			var args map[string]interface{}
-			json.Unmarshal(tc.Function.Arguments, &args)
+			json.Unmarshal([]byte(tc.Function.Arguments), &args)
 
-			trace = append(trace, TraceItem{"tool", fmt.Sprintf("Tool Call: %s", toolName), string(tc.Function.Arguments)})
+			trace = append(trace, TraceItem{"tool", fmt.Sprintf("Tool Call: %s", toolName), tc.Function.Arguments})
 
 			// Execute tool
 			var result string
@@ -195,8 +186,8 @@ func (a *Agent) Run(ctx context.Context, userMessage string) (string, []TraceIte
 			trace = append(trace, TraceItem{"result", "Tool Result", result})
 			toolsCalled++
 
-			// Add tool result to messages
-			messages = append(messages, openai.UserMessage(fmt.Sprintf("Tool %s result: %s", toolName, result)))
+			// Add tool result to messages with proper tool_call_id
+			messages = append(messages, openai.ToolMessage(result, tc.ID))
 		}
 	}
 
