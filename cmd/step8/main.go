@@ -229,9 +229,8 @@ func main() {
 			},
 		}
 		
-		toolsJSON, _ := json.Marshal(tools)
 		params.SetExtraFields(map[string]interface{}{
-			"tools": json.RawMessage(toolsJSON),
+			"tools": tools,
 		})
 
 		resp, err := client.Chat.Completions.New(ctx, params)
