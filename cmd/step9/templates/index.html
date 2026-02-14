@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Step 9: Agentic Loop</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #e0e0e0;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { text-align: center; color: #ec4899; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #888; margin-bottom: 20px; }
+        
+        .loop-diagram {
+            background: #1e1e3a;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 2px solid #ec4899;
+        }
+        .loop-diagram h3 { color: #ec4899; margin-bottom: 10px; text-align: center; }
+        .loop-steps {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .loop-step {
+            background: #0f0f1a;
+            padding: 10px 15px;
+            border-radius: 8px;
+            text-align: center;
+            flex: 1;
+            min-width: 120px;
+        }
+        .loop-step .num { color: #ec4899; font-size: 1.2rem; font-weight: bold; }
+        .loop-step .action { font-size: 0.85rem; margin-top: 5px; }
+        
+        .main-area {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+        
+        .chat-box {
+            background: #1e1e3a;
+            border-radius: 16px;
+            border: 1px solid #2a2a4a;
+            overflow: hidden;
+        }
+        .chat-messages {
+            height: 350px;
+            overflow-y: auto;
+            padding: 15px;
+        }
+        .message { margin-bottom: 10px; font-size: 0.9rem; }
+        .message.user { text-align: right; }
+        .message-content {
+            display: inline-block;
+            padding: 8px 12px;
+            border-radius: 12px;
+            max-width: 90%;
+            text-align: left;
+        }
+        .message.user .message-content {
+            background: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+            color: white;
+        }
+        .message.assistant .message-content {
+            background: #0f0f1a;
+            border: 1px solid #2a2a4a;
+        }
+        .message.iteration {
+            text-align: center;
+            margin: 15px 0;
+        }
+        .message.iteration .message-content {
+            background: #2d1f3d;
+            border: 1px solid #ec4899;
+            font-size: 0.8rem;
+        }
+        .message.tool .message-content {
+            background: #1e2a3a;
+            border-left: 3px solid #3b82f6;
+            font-size: 0.85rem;
+        }
+        
+        .chat-input {
+            padding: 12px;
+            background: #0a0a14;
+            border-top: 1px solid #2a2a4a;
+            display: flex;
+            gap: 8px;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 10px 15px;
+            background: #1e1e3a;
+            border: 2px solid #2a2a4a;
+            border-radius: 20px;
+            color: white;
+            outline: none;
+        }
+        .chat-input input:focus { border-color: #ec4899; }
+        .chat-input button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        
+        .trace-panel {
+            background: #1e1e3a;
+            border-radius: 16px;
+            border: 1px solid #2a2a4a;
+            overflow: hidden;
+        }
+        .trace-header {
+            background: #0f0f1a;
+            padding: 12px 15px;
+            border-bottom: 1px solid #2a2a4a;
+            font-weight: bold;
+            color: #ec4899;
+        }
+        .trace-content {
+            height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+            font-size: 0.75rem;
+            font-family: monospace;
+        }
+        .trace-item {
+            background: #0f0f1a;
+            padding: 8px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border-left: 3px solid #333;
+        }
+        .trace-item.llm { border-color: #ec4899; }
+        .trace-item.tool { border-color: #3b82f6; }
+        .trace-item.result { border-color: #10b981; }
+        .trace-item .label { color: #888; margin-bottom: 3px; }
+        .trace-item .content { color: #e0e0e0; white-space: pre-wrap; word-break: break-all; }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .stat-box {
+            background: #1e1e3a;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #2a2a4a;
+        }
+        .stat-box .value { font-size: 1.5rem; font-weight: bold; color: #ec4899; }
+        .stat-box .label { font-size: 0.75rem; color: #888; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 Agentic Loop</h1>
+        <p class="subtitle">Step 9: The core pattern of all AI agents - call LLM → execute tools → repeat until done</p>
+        
+        <div class="loop-diagram">
+            <h3>The Agentic Loop</h3>
+            <div class="loop-steps">
+                <div class="loop-step"><div class="num">1</div><div class="action">Call LLM</div></div>
+                <div class="loop-step"><div class="num">2</div><div class="action">Check tool calls</div></div>
+                <div class="loop-step"><div class="num">3</div><div class="action">Execute tools</div></div>
+                <div class="loop-step"><div class="num">4</div><div class="action">Send results</div></div>
+                <div class="loop-step"><div class="num">5</div><div class="action">Repeat or done</div></div>
+            </div>
+        </div>
+        
+        <div class="main-area">
+            <div>
+                <div class="chat-box">
+                    <div id="messages" class="chat-messages">
+                        <div class="message assistant">
+                            <div class="message-content">
+                                I can solve complex multi-step problems using the agentic loop.
+                                <br><br>Try: "What's the weather in Tokyo and Paris? Also calculate 100 / 5."
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-input">
+                        <input type="text" id="user-input" placeholder="Ask a multi-step question..." autocomplete="off">
+                        <button onclick="sendMessage()">Send</button>
+                    </div>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="value" id="iterations">0</div>
+                        <div class="label">Iterations</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="value" id="tools-called">0</div>
+                        <div class="label">Tools Called</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="value" id="tokens">0</div>
+                        <div class="label">Tokens Used</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="trace-panel">
+                <div class="trace-header">📋 Execution Trace</div>
+                <div class="trace-content" id="trace">
+                    <div style="color: #888;">Trace will appear here...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const messagesDiv = document.getElementById('messages');
+        const traceDiv = document.getElementById('trace');
+        let totalTokens = 0;
+        
+        function addMessage(type, content, iteration = null) {
+            const msg = document.createElement('div');
+            msg.className = `message ${type}`;
+            if (iteration !== null) {
+                msg.innerHTML = `<div class="message-content">🔄 Iteration ${iteration}</div>`;
+            } else {
+                msg.innerHTML = `<div class="message-content">${content}</div>`;
+            }
+            messagesDiv.appendChild(msg);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function addTrace(type, label, content) {
+            const item = document.createElement('div');
+            item.className = `trace-item ${type}`;
+            item.innerHTML = `
+                <div class="label">${label}</div>
+                <div class="content">${content}</div>
+            `;
+            traceDiv.appendChild(item);
+            traceDiv.scrollTop = traceDiv.scrollHeight;
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            input.value = '';
+            addMessage('user', message);
+            traceDiv.innerHTML = '';
+            
+            try {
+                const resp = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+                
+                const data = await resp.json();
+                
+                // Update stats
+                document.getElementById('iterations').textContent = data.iterations;
+                document.getElementById('tools-called').textContent = data.tools_called;
+                totalTokens += data.tokens_used || 0;
+                document.getElementById('tokens').textContent = totalTokens;
+                
+                // Show trace
+                data.trace.forEach(t => {
+                    addTrace(t.type, t.label, t.content);
+                });
+                
+                addMessage('assistant', data.response);
+                
+            } catch (error) {
+                addMessage('assistant', `Error: ${error.message}`);
+            }
+        }
+        
+        document.getElementById('user-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>

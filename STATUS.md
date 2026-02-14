@@ -1,8 +1,8 @@
 # Project Status
 
 ## Current Stage
-- Branch: `08-multi-tool`
-- Step: 8 - Multi-Tool Agent
+- Branch: `09-agentic-loop`
+- Step: 9 - Agentic Loop
 
 ## Completed Stages
 | Step | Branch | Description | Status |
@@ -16,30 +16,32 @@
 | 6 | 06-manual-tool | Manual Tool Calling | ✅ Complete |
 | 7 | 07-api-tool | API Tool Calling | ✅ Complete |
 | 8 | 08-multi-tool | Multi-Tool Agent | ✅ Complete |
+| 9 | 09-agentic-loop | Agentic Loop | ✅ Complete |
 
 ## In Progress
-- [ ] Step 9: Agentic Loop
+- [ ] Step 10: MCP Server
 
 ## Notes
-- **Step 8 Completed** - Multi-Tool Agent
-  - 3 tools: weather, calculator, contacts
-  - LLM as intelligent router
-  - Picks right tool or answers directly
-  - Tool registry pattern
+- **Phase 2 Complete!** (Steps 5-9) - Tool Calling fundamentals
+- **Step 9 Completed** - Core AI agent architecture
+  - Agentic loop: call LLM → execute tools → repeat
+  - Max iterations safeguard (10)
+  - Tool failure handling
+  - Execution trace panel
+  - Token usage tracking
 
-## Tool Descriptions
-| Tool | Description | Example |
-|------|-------------|---------|
-| get_weather | Get weather for location | "Weather in Tokyo" |
-| calculate | Perform math operations | "What is 25 * 4?" |
-| get_contact | Look up contact info | "Alice's email" |
+## The Agentic Loop Pattern
+```
+1. Call LLM with tools
+2. Check for tool calls
+3. Execute tools locally
+4. Send results back to LLM
+5. Repeat until no tool calls
+```
 
 ## Running
 ```bash
 export DEEPSEEK_API_KEY=your_key_here
-go run ./cmd/step8
-# Try: "What's the weather in Tokyo?"
-# Try: "What is 25 * 4 + 10?"
-# Try: "What is Alice's email?"
-# Try: "What is the capital of France?" (no tool)
+go run ./cmd/step9
+# Try: "What's the weather in Tokyo and Paris? Also calculate 100 / 5."
 ```
