@@ -4,7 +4,7 @@
 // - Defining tools using JSON Schema
 // - Using DeepSeek/OpenAI native tool calling
 // - Handling tool_call responses
-// - The reliable, production-ready approach
+// - Direct HTTP approach for full control
 //
 // Setup:
 //   export DEEPSEEK_API_KEY=your_key_here
@@ -15,17 +15,18 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"io"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/openai/openai-go/v3"
-	"github.com/openai/openai-go/v3/option"
 )
 
 //go:embed templates/*.html
@@ -47,30 +48,73 @@ type ChatResponse struct {
 	ToolResult string        `json:"tool_result,omitempty"`
 }
 
+// API request/response types
+type APIMessage struct {
+	Role       string     `json:"role"`
+	Content    string     `json:"content,omitempty"`
+	ToolCalls  []ToolCall `json:"tool_calls,omitempty"`
+	ToolCallID string     `json:"tool_call_id,omitempty"`
+}
+
+type ToolCall struct {
+	ID       string `json:"id,omitempty"`
+	Type     string `json:"type"`
+	Function struct {
+		Name      string `json:"name"`
+		Arguments string `json:"arguments"`
+	} `json:"function"`
+}
+
+type Tool struct {
+	Type     string   `json:"type"`
+	Function Function `json:"function"`
+}
+
+type Function struct {
+	Name        string                 `json:"name"`
+	Description string                 `json:"description"`
+	Parameters  map[string]interface{} `json:"parameters"`
+}
+
+type APIRequest struct {
+	Model    string       `json:"model"`
+	Messages []APIMessage `json:"messages"`
+	Tools    []Tool       `json:"tools,omitempty"`
+}
+
+type APIResponse struct {
+	ID      string `json:"id"`
+	Choices []struct {
+		Index        int        `json:"index"`
+		Message      APIMessage `json:"message"`
+		FinishReason string     `json:"finish_reason"`
+	} `json:"choices"`
+	Usage struct {
+		TotalTokens int `json:"total_tokens"`
+	} `json:"usage"`
+}
+
+var apiKey string
+
 func main() {
-	apiKey := os.Getenv("DEEPSEEK_API_KEY")
+	apiKey = os.Getenv("DEEPSEEK_API_KEY")
 	if apiKey == "" {
 		fmt.Println("❌ Error: DEEPSEEK_API_KEY environment variable is required")
 		os.Exit(1)
 	}
-
-	client := openai.NewClient(
-		option.WithAPIKey(apiKey),
-		option.WithBaseURL("https://api.deepseek.com"),
-	)
 
 	r := gin.Default()
 
 	tmpl := template.Must(template.ParseFS(templatesFS, "templates/*.html"))
 	r.SetHTMLTemplate(tmpl)
 
-	// Tool schema for display
-	toolSchema := map[string]interface{}{
-		"type": "function",
-		"function": map[string]interface{}{
-			"name":        "get_weather",
-			"description": "Get the current weather for a location",
-			"parameters": map[string]interface{}{
+	// Tool schema for display and API
+	toolSchema := Tool{
+		Type: "function",
+		Function: Function{
+			Name:        "get_weather",
+			Description: "Get the current weather for a location",
+			Parameters: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
 					"location": map[string]string{
@@ -94,26 +138,20 @@ func main() {
 			return
 		}
 
-		ctx := context.Background()
+		response := ChatResponse{ToolSchema: toolSchema}
 
-		// Call LLM with tools defined using SetExtraFields
-		// The OpenAI SDK v3 uses different pattern for tools
-		params := openai.ChatCompletionNewParams{
-			Model: openai.ChatModel("deepseek-chat"),
-			Messages: []openai.ChatCompletionMessageParamUnion{
-				openai.SystemMessage("You are a helpful assistant. Use the get_weather tool when asked about weather."),
-				openai.UserMessage(req.Message),
+		// Build API request with tools
+		apiReq := APIRequest{
+			Model: "deepseek-chat",
+			Messages: []APIMessage{
+				{Role: "system", Content: "You are a helpful assistant. Use the get_weather tool when asked about weather."},
+				{Role: "user", Content: req.Message},
 			},
+			Tools: []Tool{toolSchema},
 		}
-		
-		// Add tools via extra fields (SDK v3 pattern)
-		toolsJSON, _ := json.Marshal([]map[string]interface{}{toolSchema})
-		params.SetExtraFields(map[string]interface{}{
-			"tools": json.RawMessage(toolsJSON),
-		})
 
-		resp, err := client.Chat.Completions.New(ctx, params)
-
+		// Call DeepSeek API
+		resp, err := callDeepSeekAPI(apiReq)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
@@ -125,54 +163,38 @@ func main() {
 		}
 
 		choice := resp.Choices[0]
-		response := ChatResponse{ToolSchema: toolSchema}
 
-		// Check for tool calls in extra fields
-		var toolCalls []struct {
-			ID       string `json:"id"`
-			Type     string `json:"type"`
-			Function struct {
-				Name      string `json:"name"`
-				Arguments string `json:"arguments"`
-			} `json:"function"`
-		}
-
-		if tcRaw, ok := choice.Message.JSON.ExtraFields["tool_calls"]; ok {
-			json.Unmarshal([]byte(tcRaw.Raw()), &toolCalls)
-		}
-
-		if len(toolCalls) > 0 {
-			toolCall := toolCalls[0]
+		// Check for tool calls
+		if len(choice.Message.ToolCalls) > 0 {
+			tc := choice.Message.ToolCalls[0]
 			
 			response.ToolCall = &ToolCallInfo{
-				Name:      toolCall.Function.Name,
-				Arguments: toolCall.Function.Arguments,
+				Name:      tc.Function.Name,
+				Arguments: tc.Function.Arguments,
 			}
 
 			// Parse arguments
 			var args struct {
 				Location string `json:"location"`
 			}
-			json.Unmarshal([]byte(toolCall.Function.Arguments), &args)
+			json.Unmarshal([]byte(tc.Function.Arguments), &args)
 
 			// Execute tool
 			result := executeWeatherTool(args.Location)
 			response.ToolResult = result
 
-			// Build messages with tool result
-			// Use SetExtraFields for tool role message
-			toolMsg := openai.UserMessage(fmt.Sprintf("Tool result for %s: %s", args.Location, result))
-			
-			finalResp, err := client.Chat.Completions.New(ctx, openai.ChatCompletionNewParams{
-				Model: openai.ChatModel("deepseek-chat"),
-				Messages: []openai.ChatCompletionMessageParamUnion{
-					openai.SystemMessage("You are a helpful assistant. Use the provided weather data to answer naturally."),
-					openai.UserMessage(req.Message),
-					openai.AssistantMessage(fmt.Sprintf("I'll check the weather for %s.", args.Location)),
-					toolMsg,
+			// Send tool result back to LLM
+			apiReq2 := APIRequest{
+				Model: "deepseek-chat",
+				Messages: []APIMessage{
+					{Role: "system", Content: "You are a helpful assistant. Use the provided weather data to answer naturally."},
+					{Role: "user", Content: req.Message},
+					{Role: "assistant", Content: "", ToolCalls: choice.Message.ToolCalls},
+					{Role: "tool", Content: result, ToolCallID: tc.ID},
 				},
-			})
+			}
 
+			finalResp, err := callDeepSeekAPI(apiReq2)
 			if err == nil && len(finalResp.Choices) > 0 {
 				response.Response = finalResp.Choices[0].Message.Content
 			} else {
@@ -190,7 +212,7 @@ func main() {
 	fmt.Println("✅ Step 7: API Tool Calling")
 	fmt.Printf("📡 Server running at http://localhost:%d\n", port)
 	fmt.Println()
-	fmt.Println("Native API Tool Calling (Reliable):")
+	fmt.Println("Native API Tool Calling (Direct HTTP):")
 	fmt.Println("  1. Define tools as JSON Schema")
 	fmt.Println("  2. API returns structured tool_call")
 	fmt.Println("  3. Execute function locally")
@@ -203,6 +225,53 @@ func main() {
 	}
 }
 
+// callDeepSeekAPI makes a direct HTTP call to DeepSeek API
+func callDeepSeekAPI(req APIRequest) (*APIResponse, error) {
+	reqBody, err := json.Marshal(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal request: %w", err)
+	}
+
+	// Debug: print request
+	fmt.Printf("🔍 Request: %s\n", string(reqBody))
+
+	httpReq, err := http.NewRequestWithContext(context.Background(), "POST", 
+		"https://api.deepseek.com/chat/completions",
+		bytes.NewReader(reqBody))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("Authorization", "Bearer "+apiKey)
+
+	client := &http.Client{}
+	httpResp, err := client.Do(httpReq)
+	if err != nil {
+		return nil, fmt.Errorf("failed to send request: %w", err)
+	}
+	defer httpResp.Body.Close()
+
+	body, err := io.ReadAll(httpResp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response: %w", err)
+	}
+
+	// Debug: print response
+	fmt.Printf("📤 Response: %s\n", string(body))
+
+	if httpResp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("API error (status %d): %s", httpResp.StatusCode, string(body))
+	}
+
+	var apiResp APIResponse
+	if err := json.Unmarshal(body, &apiResp); err != nil {
+		return nil, fmt.Errorf("failed to parse response: %w", err)
+	}
+
+	return &apiResp, nil
+}
+
 func executeWeatherTool(location string) string {
 	weatherData := map[string]string{
 		"tokyo":    `{"temperature": "24°C", "condition": "Sunny", "humidity": "55%"}`,
@@ -212,41 +281,13 @@ func executeWeatherTool(location string) string {
 		"sydney":   `{"temperature": "28°C", "condition": "Sunny", "humidity": "45%"}`,
 		"beijing":  `{"temperature": "20°C", "condition": "Clear", "humidity": "50%"}`,
 	}
-	
+
+	locLower := strings.ToLower(location)
 	for loc, weather := range weatherData {
-		if containsIgnoreCase(location, loc) {
+		if strings.Contains(locLower, loc) {
 			return weather
 		}
 	}
-	
+
 	return fmt.Sprintf(`{"temperature": "22°C", "condition": "Clear", "humidity": "60%%", "note": "mock data for %s"}`, location)
-}
-
-func containsIgnoreCase(s, substr string) bool {
-	sLower := make([]byte, len(s))
-	for i, c := range []byte(s) {
-		if c >= 'A' && c <= 'Z' {
-			sLower[i] = c + 32
-		} else {
-			sLower[i] = c
-		}
-	}
-	subLower := make([]byte, len(substr))
-	for i, c := range []byte(substr) {
-		if c >= 'A' && c <= 'Z' {
-			subLower[i] = c + 32
-		} else {
-			subLower[i] = c
-		}
-	}
-	return containsString(string(sLower), string(subLower))
-}
-
-func containsString(s, substr string) bool {
-	for i := 0; i <= len(s)-len(substr); i++ {
-		if s[i:i+len(substr)] == substr {
-			return true
-		}
-	}
-	return false
 }
