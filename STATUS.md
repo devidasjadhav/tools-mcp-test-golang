@@ -19,17 +19,19 @@
 | 9 | 09-agentic-loop | Agentic Loop | ✅ Complete |
 | 10 | 10-mcp-server | MCP Server | ✅ Complete |
 | 11 | 11-mcp-client | MCP Client | ✅ Complete |
+| 12 | 12-mcp-multi-tool | Multi-Tool MCP Server | ✅ Complete |
 
 ## In Progress
-- [ ] Step 12: Multi-Tool MCP Server
 - [ ] Step 13: MCP + LLM Integration
+
+## Notes
+- **Step 12 Completed** - Multi-Tool MCP Server
+  - Three tools: get_weather, calculate, get_contact
+  - Same tools as step 8, but via MCP protocol
+  - 1/10th the boilerplate vs manual JSON Schema
 
 ## Running
 ```bash
-# Build all steps
-go build -o bin/step10 ./cmd/step10
-go build -o bin/step11 ./cmd/step11
-
-# Run step 11 (requires step 10 binary)
-go run ./cmd/step11
+go run ./cmd/step12
+# Server runs in stdio mode
 ```
