@@ -2,18 +2,14 @@
 //
 // This step demonstrates:
 // - Multiple tools in one MCP server (weather, calculator, contacts)
+// - Decorator-like pattern for cleaner tool registration
 // - Minimal boilerplate compared to step 8's manual JSON Schema
 // - MCP's composability and scalability
 //
 // Compare with step 8: same tools, but 1/10th the code.
-// Add a tool = add a function with proper signature. That's it!
+// Compare with Python: same @mcp.tool decorator simplicity!
 //
 // Run: go run ./cmd/step12
-//
-// The server runs in stdio mode and exposes three tools:
-// - get_weather: Weather lookup for cities
-// - calculate: Mathematical expression evaluator
-// - get_contact: Contact information lookup
 
 package main
 
@@ -25,72 +21,113 @@ import (
 	"strconv"
 	"strings"
 
+	"c6-api-2/internal/tools"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Weather tool
+// WeatherArgs - struct tags auto-generate JSON Schema
 type WeatherArgs struct {
-	Location string `json:"location" jsonschema:"The city name (e.g. 'Tokyo', 'Paris', 'London')"`
+	City string `json:"city" description:"The city name (e.g. 'Tokyo', 'Paris', 'London')"`
 }
 
-func weatherHandler(ctx context.Context, req *mcp.CallToolRequest, args WeatherArgs) (*mcp.CallToolResult, any, error) {
-	fmt.Fprintf(os.Stderr, "🌤️  MCP call_tool: get_weather(location=%q)\n", args.Location)
+// CalculatorArgs - struct tags auto-generate JSON Schema
+type CalculatorArgs struct {
+	Expression string `json:"expression" description:"The math expression to evaluate (e.g. '25 * 4 + 10')"`
+}
+
+// ContactArgs - struct tags auto-generate JSON Schema
+type ContactArgs struct {
+	Name string `json:"name" description:"The name of the person to look up"`
+}
+
+func main() {
+	server := mcp.NewServer(&mcp.Implementation{
+		Name:    "multi-tool-server",
+		Version: "1.0.0",
+	}, nil)
+
+	// Register tools using decorator-like pattern
+	// Compare with Python @mcp.tool decorator:
+	//
+	// Python:
+	//   @mcp.tool
+	//   def get_weather(city: str) -> dict:
+	//       """Get weather for a city"""
+	//       return data
+	//
+	// Go:
+	//   tools.RegisterMCPTool(server, "get_weather", "Get weather for a city",
+	//       func(ctx context.Context, args WeatherArgs) (string, error) {
+	//           return getWeather(args.City), nil
+	//       })
+
+	tools.RegisterMCPTool(server, "get_weather",
+		"Get current weather for a city. Use this for weather-related questions.",
+		func(ctx context.Context, args WeatherArgs) (string, error) {
+			return getWeather(args.City), nil
+		})
+
+	tools.RegisterMCPTool(server, "calculate",
+		"Perform mathematical calculations. Use this for arithmetic operations.",
+		func(ctx context.Context, args CalculatorArgs) (string, error) {
+			return calculate(args.Expression), nil
+		})
+
+	tools.RegisterMCPTool(server, "get_contact",
+		"Look up contact information for a person by name.",
+		func(ctx context.Context, args ContactArgs) (string, error) {
+			return getContact(args.Name), nil
+		})
+
+	fmt.Fprintln(os.Stderr, "Step 12: Multi-Tool MCP Server")
+	fmt.Fprintln(os.Stderr, "Server running in stdio mode")
+	fmt.Fprintln(os.Stderr, "")
+	fmt.Fprintln(os.Stderr, "MCP Tools Available:")
+	fmt.Fprintln(os.Stderr, "  1. get_weather(city) - Weather lookup")
+	fmt.Fprintln(os.Stderr, "  2. calculate(expression) - Math calculator")
+	fmt.Fprintln(os.Stderr, "  3. get_contact(name) - Contact lookup")
+	fmt.Fprintln(os.Stderr, "")
+	fmt.Fprintln(os.Stderr, "Compare with Python @mcp.tool decorator - same simplicity!")
+	fmt.Fprintln(os.Stderr, "")
+
+	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
+		log.Printf("Server failed: %v", err)
+	}
+}
+
+func getWeather(city string) string {
+	fmt.Fprintf(os.Stderr, "[MCP] get_weather(city=%q)\n", city)
 
 	weatherData := map[string]map[string]string{
-		"tokyo":    {"location": "Tokyo", "temperature": "24°C", "condition": "Sunny", "humidity": "55%"},
-		"paris":    {"location": "Paris", "temperature": "18°C", "condition": "Partly Cloudy", "humidity": "65%"},
-		"new york": {"location": "New York", "temperature": "15°C", "condition": "Rainy", "humidity": "80%"},
-		"london":   {"location": "London", "temperature": "12°C", "condition": "Overcast", "humidity": "75%"},
-		"sydney":   {"location": "Sydney", "temperature": "28°C", "condition": "Sunny", "humidity": "45%"},
-		"beijing":  {"location": "Beijing", "temperature": "20°C", "condition": "Clear", "humidity": "50%"},
+		"tokyo":    {"location": "Tokyo", "temperature": "24C", "condition": "Sunny", "humidity": "55%"},
+		"paris":    {"location": "Paris", "temperature": "18C", "condition": "Partly Cloudy", "humidity": "65%"},
+		"new york": {"location": "New York", "temperature": "15C", "condition": "Rainy", "humidity": "80%"},
+		"london":   {"location": "London", "temperature": "12C", "condition": "Overcast", "humidity": "75%"},
+		"sydney":   {"location": "Sydney", "temperature": "28C", "condition": "Sunny", "humidity": "45%"},
+		"beijing":  {"location": "Beijing", "temperature": "20C", "condition": "Clear", "humidity": "50%"},
 	}
 
-	location := strings.ToLower(args.Location)
-	for city, data := range weatherData {
-		if strings.Contains(location, city) {
-			text := fmt.Sprintf("Weather in %s: %s, %s, %s humidity",
+	cityLower := strings.ToLower(city)
+	for loc, data := range weatherData {
+		if strings.Contains(cityLower, loc) {
+			return fmt.Sprintf("Weather in %s: %s, %s, %s humidity",
 				data["location"], data["temperature"], data["condition"], data["humidity"])
-			fmt.Fprintf(os.Stderr, "   → %s\n", text)
-			return &mcp.CallToolResult{
-				Content: []mcp.Content{&mcp.TextContent{Text: text}},
-			}, data, nil
 		}
 	}
 
-	// Default response
-	text := fmt.Sprintf("Weather in %s: 22°C, Clear, 60%% humidity", args.Location)
-	fmt.Fprintf(os.Stderr, "   → %s\n", text)
-	defaultData := map[string]string{
-		"location": args.Location, "temperature": "22°C", "condition": "Clear", "humidity": "60%",
-	}
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{&mcp.TextContent{Text: text}},
-	}, defaultData, nil
+	return fmt.Sprintf("Weather in %s: 22C, Clear, 60%% humidity (mock data)", city)
 }
 
-// Calculator tool
-type CalculatorArgs struct {
-	Expression string `json:"expression" jsonschema:"The mathematical expression to evaluate (e.g. '25 * 4 + 10')"`
-}
+func calculate(expression string) string {
+	fmt.Fprintf(os.Stderr, "[MCP] calculate(expression=%q)\n", expression)
 
-func calculateHandler(ctx context.Context, req *mcp.CallToolRequest, args CalculatorArgs) (*mcp.CallToolResult, any, error) {
-	fmt.Fprintf(os.Stderr, "🧮 MCP call_tool: calculate(expression=%q)\n", args.Expression)
-
-	expr := strings.ReplaceAll(args.Expression, " ", "")
+	expr := strings.ReplaceAll(expression, " ", "")
 	result := evaluateExpr(expr)
 
-	text := fmt.Sprintf("%s = %.2f", args.Expression, result)
-	fmt.Fprintf(os.Stderr, "   → Result: %.2f\n", result)
-	data := map[string]any{"expression": args.Expression, "result": result}
-
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{&mcp.TextContent{Text: text}},
-	}, data, nil
+	return fmt.Sprintf("%s = %.2f", expression, result)
 }
 
-// Simple expression evaluator for +, -, *, /
 func evaluateExpr(expr string) float64 {
-	// Handle addition and subtraction
 	for i := len(expr) - 1; i >= 0; i-- {
 		c := expr[i]
 		if c == '+' || c == '-' {
@@ -103,7 +140,6 @@ func evaluateExpr(expr string) float64 {
 		}
 	}
 
-	// Handle multiplication and division
 	for i := len(expr) - 1; i >= 0; i-- {
 		c := expr[i]
 		if c == '*' || c == '/' {
@@ -119,18 +155,12 @@ func evaluateExpr(expr string) float64 {
 		}
 	}
 
-	// Must be a number
 	val, _ := strconv.ParseFloat(expr, 64)
 	return val
 }
 
-// Contacts tool
-type ContactArgs struct {
-	Name string `json:"name" jsonschema:"The name of the person to look up"`
-}
-
-func contactHandler(ctx context.Context, req *mcp.CallToolRequest, args ContactArgs) (*mcp.CallToolResult, any, error) {
-	fmt.Fprintf(os.Stderr, "👤 MCP call_tool: get_contact(name=%q)\n", args.Name)
+func getContact(name string) string {
+	fmt.Fprintf(os.Stderr, "[MCP] get_contact(name=%q)\n", name)
 
 	contacts := map[string]map[string]string{
 		"alice":   {"name": "Alice Johnson", "email": "alice@example.com", "phone": "+1-555-0101", "role": "Engineering Manager"},
@@ -140,68 +170,13 @@ func contactHandler(ctx context.Context, req *mcp.CallToolRequest, args ContactA
 		"eve":     {"name": "Eve Wilson", "email": "eve@example.com", "phone": "+1-555-0105", "role": "Data Scientist"},
 	}
 
-	nameLower := strings.ToLower(args.Name)
+	nameLower := strings.ToLower(name)
 	for n, contact := range contacts {
 		if strings.Contains(nameLower, n) {
-			text := fmt.Sprintf("%s (%s)\n  Email: %s\n  Phone: %s",
+			return fmt.Sprintf("%s (%s)\n  Email: %s\n  Phone: %s",
 				contact["name"], contact["role"], contact["email"], contact["phone"])
-			fmt.Fprintf(os.Stderr, "   → Found: %s\n", contact["name"])
-			return &mcp.CallToolResult{
-				Content: []mcp.Content{&mcp.TextContent{Text: text}},
-			}, contact, nil
 		}
 	}
 
-	// Contact not found
-	text := fmt.Sprintf("Contact not found: %s", args.Name)
-	fmt.Fprintf(os.Stderr, "   → %s\n", text)
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{&mcp.TextContent{Text: text}},
-		IsError: true,
-	}, map[string]string{"error": "Contact not found", "name": args.Name}, nil
-}
-
-func main() {
-	// Create MCP server
-	server := mcp.NewServer(&mcp.Implementation{
-		Name:    "multi-tool-server",
-		Version: "1.0.0",
-	}, nil)
-
-	// Register weather tool
-	mcp.AddTool(server, &mcp.Tool{
-		Name:        "get_weather",
-		Description: "Get current weather for a location. Use this for weather-related questions.",
-	}, weatherHandler)
-
-	// Register calculator tool
-	mcp.AddTool(server, &mcp.Tool{
-		Name:        "calculate",
-		Description: "Perform mathematical calculations. Use this for arithmetic operations.",
-	}, calculateHandler)
-
-	// Register contacts tool
-	mcp.AddTool(server, &mcp.Tool{
-		Name:        "get_contact",
-		Description: "Look up contact information for a person by name. Use this for contact lookups.",
-	}, contactHandler)
-
-	fmt.Fprintln(os.Stderr, "🛠️  Step 12: Multi-Tool MCP Server")
-	fmt.Fprintln(os.Stderr, "📡 Server running in stdio mode")
-	fmt.Fprintln(os.Stderr, "")
-	fmt.Fprintln(os.Stderr, "MCP Tools Available:")
-	fmt.Fprintln(os.Stderr, "  1. get_weather(location) - Weather lookup")
-	fmt.Fprintln(os.Stderr, "  2. calculate(expression) - Math calculator")
-	fmt.Fprintln(os.Stderr, "  3. get_contact(name) - Contact lookup")
-	fmt.Fprintln(os.Stderr, "")
-	fmt.Fprintln(os.Stderr, "Compare with step 8: same tools, minimal code!")
-	fmt.Fprintln(os.Stderr, "MCP auto-generates JSON Schemas from struct tags.")
-	fmt.Fprintln(os.Stderr, "Add a tool = add a function. That's it!")
-	fmt.Fprintln(os.Stderr, "")
-	fmt.Fprintln(os.Stderr, "--- MCP Protocol Messages ---")
-
-	// Start stdio transport server
-	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
-		log.Printf("Server failed: %v", err)
-	}
+	return fmt.Sprintf("Contact not found: %s", name)
 }

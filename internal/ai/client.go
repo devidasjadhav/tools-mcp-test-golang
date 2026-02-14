@@ -22,7 +22,7 @@ func NewClient(apiKey, baseURL, model string) *Client {
 		option.WithBaseURL(baseURL),
 	)
 	return &Client{
-		client: client,
+		client: &client,
 		model:  model,
 	}
 }
@@ -68,13 +68,15 @@ func (c *Client) ChatWithHistory(ctx context.Context, messages []openai.ChatComp
 	return resp.Choices[0].Message.Content, nil
 }
 
-// ChatWithTools sends a chat with tool definitions
-func (c *Client) ChatWithTools(ctx context.Context, messages []openai.ChatCompletionMessageParamUnion, tools []openai.ChatCompletionToolParam) (*ChatResponse, error) {
+// ChatWithTools sends a chat with tool definitions using extra fields
+func (c *Client) ChatWithTools(ctx context.Context, messages []openai.ChatCompletionMessageParamUnion, tools []map[string]interface{}) (*ChatResponse, error) {
 	params := openai.ChatCompletionNewParams{
 		Model:    openai.ChatModel(c.model),
 		Messages: messages,
-		Tools:    tools,
 	}
+	params.SetExtraFields(map[string]interface{}{
+		"tools": tools,
+	})
 
 	resp, err := c.client.Chat.Completions.New(ctx, params)
 	if err != nil {
@@ -86,8 +88,7 @@ func (c *Client) ChatWithTools(ctx context.Context, messages []openai.ChatComple
 	}
 
 	choice := resp.Choices[0]
-	
-	// Convert tool calls
+
 	var toolCalls []ToolCall
 	for _, tc := range choice.Message.ToolCalls {
 		toolCalls = append(toolCalls, ToolCall{
@@ -98,8 +99,8 @@ func (c *Client) ChatWithTools(ctx context.Context, messages []openai.ChatComple
 	}
 
 	return &ChatResponse{
-		Content:   choice.Message.Content,
-		ToolCalls: toolCalls,
+		Content:      choice.Message.Content,
+		ToolCalls:    toolCalls,
 		FinishReason: string(choice.FinishReason),
 	}, nil
 }
