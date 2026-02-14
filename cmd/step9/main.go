@@ -142,8 +142,7 @@ func (a *Agent) Run(ctx context.Context, userMessage string) (string, []TraceIte
 			Model:    openai.ChatModel("deepseek-chat"),
 			Messages: messages,
 		}
-		toolsJSON, _ := json.Marshal(a.tools)
-		params.SetExtraFields(map[string]interface{}{"tools": json.RawMessage(toolsJSON)})
+		params.SetExtraFields(map[string]interface{}{"tools": a.tools})
 
 		resp, err := a.client.Chat.Completions.New(ctx, params)
 		if err != nil {
