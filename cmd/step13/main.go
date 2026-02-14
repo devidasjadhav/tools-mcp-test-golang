@@ -78,6 +78,8 @@ func newMCPAgent(apiKey string, mcpSession *mcp.ClientSession) (*MCPAgent, error
 			return nil, fmt.Errorf("failed to list tools: %w", err)
 		}
 
+		log.Printf("📋 Discovered MCP tool: %s - %s", tool.Name, tool.Description)
+
 		// Convert MCP tool to OpenAI format
 		tools = append(tools, map[string]interface{}{
 			"type": "function",
@@ -160,10 +162,12 @@ func (a *MCPAgent) run(ctx context.Context, userMessage string) (string, []Trace
 			})
 
 			// Call tool via MCP
+			log.Printf("📡 Calling MCP server: %s(%s)", toolName, toolArgs)
 			result, err := a.mcpSession.CallTool(ctx, &mcp.CallToolParams{
 				Name:      toolName,
 				Arguments: json.RawMessage(toolArgs),
 			})
+			log.Printf("📥 MCP response received for %s", toolName)
 
 			var resultText string
 			if err != nil {
@@ -202,6 +206,7 @@ func main() {
 	// Launch MCP server (step 12) as subprocess
 	fmt.Println("🚀 Launching MCP server...")
 	serverCmd := exec.Command("./bin/step12")
+	serverCmd.Stderr = os.Stderr // Forward server logs to our stderr
 	transport := &mcp.CommandTransport{Command: serverCmd}
 
 	// Connect MCP client
