@@ -34,6 +34,8 @@ type WeatherArgs struct {
 }
 
 func weatherHandler(ctx context.Context, req *mcp.CallToolRequest, args WeatherArgs) (*mcp.CallToolResult, any, error) {
+	fmt.Fprintf(os.Stderr, "🌤️  MCP call_tool: get_weather(location=%q)\n", args.Location)
+
 	weatherData := map[string]map[string]string{
 		"tokyo":    {"location": "Tokyo", "temperature": "24°C", "condition": "Sunny", "humidity": "55%"},
 		"paris":    {"location": "Paris", "temperature": "18°C", "condition": "Partly Cloudy", "humidity": "65%"},
@@ -48,6 +50,7 @@ func weatherHandler(ctx context.Context, req *mcp.CallToolRequest, args WeatherA
 		if strings.Contains(location, city) {
 			text := fmt.Sprintf("Weather in %s: %s, %s, %s humidity",
 				data["location"], data["temperature"], data["condition"], data["humidity"])
+			fmt.Fprintf(os.Stderr, "   → %s\n", text)
 			return &mcp.CallToolResult{
 				Content: []mcp.Content{&mcp.TextContent{Text: text}},
 			}, data, nil
@@ -56,6 +59,7 @@ func weatherHandler(ctx context.Context, req *mcp.CallToolRequest, args WeatherA
 
 	// Default response
 	text := fmt.Sprintf("Weather in %s: 22°C, Clear, 60%% humidity", args.Location)
+	fmt.Fprintf(os.Stderr, "   → %s\n", text)
 	defaultData := map[string]string{
 		"location": args.Location, "temperature": "22°C", "condition": "Clear", "humidity": "60%",
 	}
@@ -70,10 +74,13 @@ type CalculatorArgs struct {
 }
 
 func calculateHandler(ctx context.Context, req *mcp.CallToolRequest, args CalculatorArgs) (*mcp.CallToolResult, any, error) {
+	fmt.Fprintf(os.Stderr, "🧮 MCP call_tool: calculate(expression=%q)\n", args.Expression)
+
 	expr := strings.ReplaceAll(args.Expression, " ", "")
 	result := evaluateExpr(expr)
 
 	text := fmt.Sprintf("%s = %.2f", args.Expression, result)
+	fmt.Fprintf(os.Stderr, "   → Result: %.2f\n", result)
 	data := map[string]any{"expression": args.Expression, "result": result}
 
 	return &mcp.CallToolResult{
@@ -123,6 +130,8 @@ type ContactArgs struct {
 }
 
 func contactHandler(ctx context.Context, req *mcp.CallToolRequest, args ContactArgs) (*mcp.CallToolResult, any, error) {
+	fmt.Fprintf(os.Stderr, "👤 MCP call_tool: get_contact(name=%q)\n", args.Name)
+
 	contacts := map[string]map[string]string{
 		"alice":   {"name": "Alice Johnson", "email": "alice@example.com", "phone": "+1-555-0101", "role": "Engineering Manager"},
 		"bob":     {"name": "Bob Smith", "email": "bob@example.com", "phone": "+1-555-0102", "role": "Senior Developer"},
@@ -136,6 +145,7 @@ func contactHandler(ctx context.Context, req *mcp.CallToolRequest, args ContactA
 		if strings.Contains(nameLower, n) {
 			text := fmt.Sprintf("%s (%s)\n  Email: %s\n  Phone: %s",
 				contact["name"], contact["role"], contact["email"], contact["phone"])
+			fmt.Fprintf(os.Stderr, "   → Found: %s\n", contact["name"])
 			return &mcp.CallToolResult{
 				Content: []mcp.Content{&mcp.TextContent{Text: text}},
 			}, contact, nil
@@ -144,6 +154,7 @@ func contactHandler(ctx context.Context, req *mcp.CallToolRequest, args ContactA
 
 	// Contact not found
 	text := fmt.Sprintf("Contact not found: %s", args.Name)
+	fmt.Fprintf(os.Stderr, "   → %s\n", text)
 	return &mcp.CallToolResult{
 		Content: []mcp.Content{&mcp.TextContent{Text: text}},
 		IsError: true,
@@ -187,6 +198,7 @@ func main() {
 	fmt.Fprintln(os.Stderr, "MCP auto-generates JSON Schemas from struct tags.")
 	fmt.Fprintln(os.Stderr, "Add a tool = add a function. That's it!")
 	fmt.Fprintln(os.Stderr, "")
+	fmt.Fprintln(os.Stderr, "--- MCP Protocol Messages ---")
 
 	// Start stdio transport server
 	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
