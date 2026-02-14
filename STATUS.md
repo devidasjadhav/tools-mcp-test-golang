@@ -1,8 +1,8 @@
 # Project Status
 
 ## Current Stage
-- Branch: `07-api-tool`
-- Step: 7 - API Tool Calling (Native)
+- Branch: `10-mcp-server`
+- Step: 10 - MCP Server (Model Context Protocol)
 
 ## Completed Stages
 | Step | Branch | Description | Status |
@@ -14,29 +14,29 @@
 | 4 | 04-frontend-backend | Frontend + Backend | ✅ Complete |
 | 5 | 05-hallucination | Hallucination Demo | ✅ Complete |
 | 6 | 06-manual-tool | Manual Tool Calling | ✅ Complete |
-| 7 | 07-api-tool | API Tool Calling (Native) | ✅ Complete |
+| 7 | 07-api-tool | API Tool Calling | ✅ Complete |
+| 8 | 08-multi-tool | Multi-Tool Agent | ✅ Complete |
+| 9 | 09-agentic-loop | Agentic Loop | ✅ Complete |
+| 10 | 10-mcp-server | MCP Server | ✅ Complete |
 
 ## In Progress
-- [ ] Step 8: Multi-Tool Agent
+- [ ] Step 11: MCP Client
 
 ## Notes
-- **Step 7 Completed** - Native tool calling with JSON Schema
-  - Define tools as JSON Schema
-  - API returns structured tool_call response
-  - Schema validated by API
-  - Production-ready pattern
+- **Step 10 Completed** - MCP Server with stdio transport
+  - Uses official go-sdk for MCP protocol
+  - Auto-generates JSON Schema from struct tags
+  - Standard protocol for AI tool integration
 
-## Comparison: Manual vs Native
-| Aspect | Manual (Step 6) | Native (Step 7) |
-|--------|-----------------|-----------------|
-| JSON Parsing | Manual (fragile) | API handles |
-| Validation | None | Schema validated |
-| Reliability | Low | High |
-| Production | Not recommended | Standard approach |
+## Comparison: Manual vs MCP
+| Aspect | Manual (Step 7-9) | MCP (Step 10+) |
+|--------|-------------------|----------------|
+| Schema Definition | Manual JSON Schema | Struct tags |
+| Tool Discovery | Hardcoded | Protocol-based |
+| Interoperability | None | Any MCP client |
 
 ## Running
 ```bash
-export DEEPSEEK_API_KEY=your_key_here
-go run ./cmd/step7
-# Ask: "What's the weather in Paris?"
+go run ./cmd/step10
+# Server runs in stdio mode - connect with MCP client
 ```
