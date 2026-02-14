@@ -1,8 +1,8 @@
 # Project Status
 
 ## Current Stage
-- Branch: `07-api-tool`
-- Step: 7 - API Tool Calling (Native)
+- Branch: `08-multi-tool`
+- Step: 8 - Multi-Tool Agent
 
 ## Completed Stages
 | Step | Branch | Description | Status |
@@ -14,29 +14,32 @@
 | 4 | 04-frontend-backend | Frontend + Backend | ✅ Complete |
 | 5 | 05-hallucination | Hallucination Demo | ✅ Complete |
 | 6 | 06-manual-tool | Manual Tool Calling | ✅ Complete |
-| 7 | 07-api-tool | API Tool Calling (Native) | ✅ Complete |
+| 7 | 07-api-tool | API Tool Calling | ✅ Complete |
+| 8 | 08-multi-tool | Multi-Tool Agent | ✅ Complete |
 
 ## In Progress
-- [ ] Step 8: Multi-Tool Agent
+- [ ] Step 9: Agentic Loop
 
 ## Notes
-- **Step 7 Completed** - Native tool calling with JSON Schema
-  - Define tools as JSON Schema
-  - API returns structured tool_call response
-  - Schema validated by API
-  - Production-ready pattern
+- **Step 8 Completed** - Multi-Tool Agent
+  - 3 tools: weather, calculator, contacts
+  - LLM as intelligent router
+  - Picks right tool or answers directly
+  - Tool registry pattern
 
-## Comparison: Manual vs Native
-| Aspect | Manual (Step 6) | Native (Step 7) |
-|--------|-----------------|-----------------|
-| JSON Parsing | Manual (fragile) | API handles |
-| Validation | None | Schema validated |
-| Reliability | Low | High |
-| Production | Not recommended | Standard approach |
+## Tool Descriptions
+| Tool | Description | Example |
+|------|-------------|---------|
+| get_weather | Get weather for location | "Weather in Tokyo" |
+| calculate | Perform math operations | "What is 25 * 4?" |
+| get_contact | Look up contact info | "Alice's email" |
 
 ## Running
 ```bash
 export DEEPSEEK_API_KEY=your_key_here
-go run ./cmd/step7
-# Ask: "What's the weather in Paris?"
+go run ./cmd/step8
+# Try: "What's the weather in Tokyo?"
+# Try: "What is 25 * 4 + 10?"
+# Try: "What is Alice's email?"
+# Try: "What is the capital of France?" (no tool)
 ```

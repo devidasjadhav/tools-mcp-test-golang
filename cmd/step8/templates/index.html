@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Step 8: Multi-Tool Agent</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1a 100%);
+            min-height: 100vh;
+            padding: 30px 20px;
+            color: #e0e0e0;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { text-align: center; color: #8b5cf6; margin-bottom: 10px; }
+        .subtitle { text-align: center; color: #888; margin-bottom: 25px; }
+        
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .tool-card {
+            background: #1e1e3a;
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid #2a2a4a;
+            text-align: center;
+        }
+        .tool-card h3 { font-size: 1rem; margin-bottom: 8px; }
+        .tool-card.weather h3 { color: #3b82f6; }
+        .tool-card.calculator h3 { color: #10b981; }
+        .tool-card.contacts h3 { color: #f59e0b; }
+        .tool-card p { font-size: 0.8rem; color: #888; }
+        
+        .chat-box {
+            background: #1e1e3a;
+            border-radius: 16px;
+            border: 2px solid #8b5cf6;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .chat-messages {
+            height: 320px;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .message { margin-bottom: 12px; }
+        .message.user { text-align: right; }
+        .message-content {
+            display: inline-block;
+            padding: 10px 16px;
+            border-radius: 16px;
+            max-width: 85%;
+            text-align: left;
+            font-size: 0.95rem;
+        }
+        .message.user .message-content {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            color: white;
+        }
+        .message.assistant .message-content {
+            background: #0f0f1a;
+            border: 1px solid #2a2a4a;
+        }
+        .message.tool { text-align: center; }
+        .message.tool .message-content {
+            background: #1e2a3a;
+            border: 1px solid #3b82f6;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tool-icon { font-size: 1.1rem; }
+        .label { font-size: 0.7rem; opacity: 0.7; margin-bottom: 3px; }
+        
+        .chat-input {
+            padding: 15px;
+            background: #0a0a14;
+            border-top: 1px solid #2a2a4a;
+            display: flex;
+            gap: 10px;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 12px 18px;
+            background: #1e1e3a;
+            border: 2px solid #2a2a4a;
+            border-radius: 25px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+        .chat-input input:focus { border-color: #8b5cf6; }
+        .chat-input button {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        
+        .examples {
+            background: #1e1e3a;
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid #2a2a4a;
+        }
+        .examples h4 { color: #8b5cf6; margin-bottom: 10px; }
+        .example-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+        .example-btns button {
+            padding: 8px 14px;
+            background: #0f0f1a;
+            border: 1px solid #2a2a4a;
+            border-radius: 20px;
+            color: #e0e0e0;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .example-btns button:hover { border-color: #8b5cf6; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Multi-Tool Agent</h1>
+        <p class="subtitle">Step 8: LLM as intelligent router - picks the right tool or answers directly</p>
+        
+        <div class="tools-grid">
+            <div class="tool-card weather">
+                <h3>🌡️ Weather</h3>
+                <p>Get weather for any location</p>
+            </div>
+            <div class="tool-card calculator">
+                <h3>🔢 Calculator</h3>
+                <p>Perform calculations</p>
+            </div>
+            <div class="tool-card contacts">
+                <h3>📇 Contacts</h3>
+                <p>Look up contact info</p>
+            </div>
+        </div>
+        
+        <div class="chat-box">
+            <div id="messages" class="chat-messages">
+                <div class="message assistant">
+                    <div class="message-content">
+                        I have access to 3 tools: weather, calculator, and contacts.
+                        <br><br>I'll automatically pick the right tool based on your question, or answer directly if no tool is needed!
+                    </div>
+                </div>
+            </div>
+            <div class="chat-input">
+                <input type="text" id="user-input" placeholder="Ask anything..." autocomplete="off">
+                <button onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+        
+        <div class="examples">
+            <h4>Try these examples:</h4>
+            <div class="example-btns">
+                <button onclick="ask('What's the weather in Tokyo?')">Weather in Tokyo</button>
+                <button onclick="ask('What is 25 * 4 + 10?')">Calculate 25 * 4 + 10</button>
+                <button onclick="ask('What is Alice's email?')">Alice's contact</button>
+                <button onclick="ask('What is the capital of France?')">Capital of France (no tool)</button>
+                <button onclick="ask('Get weather for London and calculate 100 / 5')">Multi-tool request</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const messagesDiv = document.getElementById('messages');
+        const input = document.getElementById('user-input');
+        
+        function addMessage(type, content, label = '') {
+            const msg = document.createElement('div');
+            msg.className = `message ${type}`;
+            const labelText = label ? `<div class="label">${label}</div>` : '';
+            msg.innerHTML = `${labelText}<div class="message-content">${content}</div>`;
+            messagesDiv.appendChild(msg);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function ask(q) {
+            input.value = q;
+            sendMessage();
+        }
+        
+        async function sendMessage() {
+            const message = input.value.trim();
+            if (!message) return;
+            
+            input.value = '';
+            addMessage('user', message);
+            
+            try {
+                const resp = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+                
+                const data = await resp.json();
+                
+                if (data.tool_used) {
+                    const icon = {weather: '🌡️', calculator: '🔢', contacts: '📇'}[data.tool_used] || '🔧';
+                    addMessage('tool', `${icon} Used <strong>${data.tool_used}</strong>(${data.tool_args})`, 'Tool Called');
+                    if (data.tool_result) {
+                        addMessage('tool', `Result: ${data.tool_result}`, 'Tool Result');
+                    }
+                } else if (data.no_tool) {
+                    // Direct response, no tool needed
+                }
+                
+                addMessage('assistant', data.response);
+                
+            } catch (error) {
+                addMessage('assistant', `Error: ${error.message}`);
+            }
+        }
+        
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>
