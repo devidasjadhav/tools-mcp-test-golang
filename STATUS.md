@@ -1,37 +1,44 @@
 # Project Status
 
 ## Current Stage
-- Branch: `main`
-- Phase: 0 - Project Initialization
+- Branch: `01-hello-chat`
+- Step: 1 - Hello Chat (Echo Server)
 
 ## Completed Stages
 | Step | Branch | Description | Status |
 |------|--------|-------------|--------|
 | 0 | main | Project initialization | ✅ Complete |
+| 1 | 01-hello-chat | Hello Chat (Echo server) | ✅ Complete |
 
 ## In Progress
-- [ ] Step 1: Hello Chat (Echo server)
+- [ ] Step 2: DeepSeek Integration
 
 ## Next Steps
-1. Create branch `01-hello-chat`
-2. Implement Step 1: Gin server with echo functionality
+1. Merge Step 1 to main
+2. Create branch `02-deepseek-integration`
+3. Implement Step 2: AI chat with DeepSeek
 
 ## Notes
-- **Phase 0 Completed**
-  - Git repository initialized
-  - Directory structure created
-  - go.mod with pinned dependencies
-  - Config package (internal/config)
-  - AI client (internal/ai)
-  - Tools registry + weather, calculator, contacts (internal/tools)
-  - Web server utilities (internal/web)
+- **Step 1 Completed**
+  - Gin web server with HTML templates
+  - HTMX for dynamic updates (no page reload)
+  - Embedded templates in single binary
+  - Echo functionality (foundation for AI integration)
   
-- **Configuration**
-  - DeepSeek API: `DEEPSEEK_API_KEY` environment variable
-  - Base URL: `https://api.deepseek.com`
-  - Model: `deepseek-chat`
+- **Testing**
+  - Binary builds successfully
+  - Server starts on port 7860
+  - HTML template renders correctly
+  - HTMX POST to /chat works
 
-- **Architecture**
-  - Single binary per step (`cmd/stepX/main.go`)
-  - Shared infrastructure in `internal/`
-  - Each step as a separate git branch
+## Running Instructions
+```bash
+# Build
+go build -o bin/step1 ./cmd/step1
+
+# Run
+./bin/step1
+
+# Open
+open http://localhost:7860
+```
