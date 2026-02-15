@@ -95,14 +95,50 @@ export DEEPSEEK_API_KEY=your_key_here
 
 ---
 
+### 5. `test-step16.sh` - Step 16 Integration Test
+Full integration test for modern streamable HTTP MCP (MCP 2025-11-05).
+
+```bash
+./scripts/test-step16.sh
+```
+
+**What it does:**
+- Builds Step 16 streamable HTTP server
+- Tests health endpoint with spec version
+- Tests /tools endpoint
+- Tests MCP JSON-RPC methods:
+  - `initialize` - Session initialization
+  - `tools/list` - List available tools
+  - `tools/call` - Execute tool calls
+- Tests session management via headers
+- Tests multiple cities
+- Demonstrates advantages over legacy SSE
+
+**Time:** ~30 seconds  
+**Use case:** Verifying modern streamable HTTP transport
+
+**Requirements:**
+- curl must be installed
+- Port 8888 must be free
+- No API key needed (uses built-in weather tool)
+
+**Key Differences from Step 15:**
+- Single `/mcp` endpoint vs two endpoints (`/sse` + `/messages`)
+- Standard HTTP POST vs persistent SSE connection
+- Easier authentication (headers per request)
+- Better CDN/proxy compatibility
+
+---
+
 ## Test Matrix
 
-| Script | Compilation | Runtime | API Calls | Time |
-|--------|------------|---------|-----------|------|
-| smoke-test.sh | ✓ | ✗ | ✗ | ~15s |
-| test-all.sh | ✓ | ✗ | ✗ | ~30s |
-| test-step14.sh | ✓ | ✓ | ✓ | ~60s |
-| test-step15.sh | ✓ | ✓ | ✓ | ~60s |
+| Script | Compilation | Runtime | API Calls | Time | Step |
+|--------|------------|---------|-----------|------|------|
+| smoke-test.sh | ✓ | ✗ | ✗ | ~15s | All |
+| test-all.sh | ✓ | ✗ | ✗ | ~30s | All |
+| test-step14.sh | ✓ | ✓ | ✓ | ~60s | 14 |
+| test-step15.sh | ✓ | ✓ | ✓ | ~60s | 15 |
+| test-step16.sh | ✓ | ✓ | ✗ | ~30s | 16 |
 
 ---
 
