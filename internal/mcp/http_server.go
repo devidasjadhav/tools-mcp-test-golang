@@ -1,4 +1,17 @@
 // Package mcp provides HTTP server wrapper for MCP servers
+//
+// DEPRECATED: This file contains legacy code for Step 15 (SSE transport).
+// It was never fully implemented and is kept for reference only.
+// Use streamable_http.go (Step 16) for modern MCP over HTTP.
+//
+// Legacy SSE approach (deprecated March 2025):
+//   - Required two endpoints: /sse and /messages
+//   - Used long-lived connections
+//
+// Modern approach (Step 16):
+//   - Single /mcp endpoint
+//   - Standard HTTP POST requests
+//   - See cmd/step16-mcp-http/ for working implementation
 package mcp
 
 import (
