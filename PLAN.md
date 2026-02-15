@@ -1,6 +1,6 @@
 # Project Roadmap & Future Plans
 
-**Current Status:** Steps 1-15 Complete (Remote MCP via HTTP)  
+**Current Status:** Steps 1-16 Complete (Modern Streamable HTTP)  
 **Last Updated:** February 2026
 
 ---
@@ -11,38 +11,71 @@ This roadmap extends the AI Chatbot tutorial with production-ready features and 
 
 ---
 
-## Phase 1: Enhanced MCP Transport (Step 15) ✅ COMPLETE
+## Phase 1: Enhanced MCP Transport (Steps 15-16) ✅ COMPLETE
 
-**Goal:** Enable remote MCP servers via Server-Sent Events (SSE)
+**Goal:** Enable remote MCP servers over HTTP
 
-**Status:** ✅ COMPLETE - HTTP-based MCP servers implemented
+**Status:** ✅ COMPLETE - Both legacy and modern HTTP transports implemented
 
-### What Was Implemented
+### Step 15: Legacy HTTP+SSE Transport ⚠️ DEPRECATED
 
-**HTTP Weather Server** (`cmd/step15-weather-http/`)
-- RESTful API: `GET /tools`, `POST /tools/get_weather`
-- Real-time weather data from Open-Meteo
-- Health endpoint at `/health`
-- Runs on port 8081
+**Status:** Deprecated as of March 2025 - Use Step 16 instead
 
-**Remote MCP Client** (`cmd/step15/`)
-- Discovers tools from remote HTTP servers
-- Agentic loop with remote tool execution
-- Connects to distributed servers
+**Implementation:**
+- Two endpoints: `/sse` (listen) + `/messages` (send)
+- Long-lived persistent connections
+- More complex to secure and scale
 
-**SSE Transport Foundation** (`internal/mcp/`)
-- `sse_transport.go`: Implements mcp.Transport interface
-- `http_server.go`: HTTP server wrapper foundation
-- JSON-RPC message handling
+**Files:**
+- `cmd/step15-weather-http/` - HTTP weather server
+- `cmd/step15/` - Remote MCP client
+- `internal/mcp/sse_transport.go` - SSE transport
 
-### Usage
+### Step 16: Modern Streamable HTTP Transport ✅ RECOMMENDED
+
+**Status:** Current standard (MCP 2025-11-05)
+
+**Implementation:**
+- **Single endpoint:** `/mcp` (vs two in legacy)
+- **Standard HTTP:** POST requests with JSON-RPC
+- **Easier auth:** Headers on every request
+- **Better scaling:** Stateless design works with CDNs
+
+**Files:**
+- `cmd/step16-mcp-http/` - Streamable HTTP server
+- `internal/mcp/streamable_http.go` - Reusable transport
+
+**Endpoints:**
+- `POST /mcp` - MCP JSON-RPC endpoint
+- `GET /health` - Health check
+- `GET /tools` - List tools
+
+### Comparison
+
+| Feature | Legacy (Step 15) | Modern (Step 16) |
+|---------|------------------|------------------|
+| Endpoints | 2 (/sse, /messages) | 1 (/mcp) |
+| Connection | Long-lived | Independent requests |
+| Security | Harder (always-on) | Easier (per-request auth) |
+| Status | Deprecated (Mar 2025) | ✅ Recommended |
+
+### Usage (Step 16 - Modern)
 ```bash
-# Terminal 1: Start HTTP weather server
-go run ./cmd/step15-weather-http
+# Start streamable HTTP server
+go run ./cmd/step16-mcp-http
 
-# Terminal 2: Run remote MCP client
-export DEEPSEEK_API_KEY=xxx
-go run ./cmd/step15
+# Test with curl
+curl -X POST http://localhost:8080/mcp \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "name": "get_weather",
+      "arguments": {"city": "London"}
+    }
+  }'
 ```
 
 **Effort:** 2-3 days ✅  
@@ -50,7 +83,7 @@ go run ./cmd/step15
 
 ---
 
-## Phase 2: Database Persistence (Step 16)
+## Phase 2: Database Persistence (Step 17)
 
 **Goal:** Persistent storage for conversations and caching
 
