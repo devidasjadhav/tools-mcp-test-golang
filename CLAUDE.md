@@ -8,29 +8,9 @@ A step-by-step Go implementation of an AI chatbot tutorial that progresses from 
 
 Originally a Python tutorial (see README.md), this is a Go port following the same pedagogical progression.
 
-**Current State**: Steps 1-9 implemented and on separate branches. Currently debugging issues in steps 7-9 (tool calling functionality).
+**Current State**: Steps 1-14 implemented. MCP architecture complete with multi-server support.
 
-## Known Issues & Debugging
-
-**Steps 7-9 Tool Calling Issues**: Currently debugging problems in the tool calling implementation across steps 7-9. Issues may involve:
-- Tool response parsing/handling
-- Message flow between user → LLM → tool → LLM → response
-- Tool call ID tracking
-- Multiple tool executions in step 9's agentic loop
-
-**Accessing Step Code**: Steps 8 and 9 are on their respective branches but not yet in the current working branch (`07-api-tool`):
-```bash
-# View step 8 code
-git show 08-multi-tool:cmd/step8/main.go
-
-# View step 9 code
-git show 09-agentic-loop:cmd/step9/main.go
-
-# Switch to a specific step branch
-git checkout 08-multi-tool
-```
-
-**Debugging Tips for Tool Calling**:
+## Debugging Tips for Tool Calling
 
 Critical aspects of the DeepSeek/OpenAI tool calling API:
 1. **Message Flow**: System → User → Assistant (with tool_calls) → Tool (with tool result) → Assistant (final answer)
@@ -53,7 +33,13 @@ Enable debug logging to see full request/response payloads. Steps 7-9 include de
 go build -o bin/step1 ./cmd/step1
 
 # Build all steps
-for i in {1..7}; do go build -o bin/step$i ./cmd/step$i; done
+for i in {1..9}; do go build -o bin/step$i ./cmd/step$i; done
+
+# Build step 14 (requires building server binaries first)
+go build -o bin/step14-weather ./cmd/step14-weather
+go build -o bin/step14-calc ./cmd/step14-calc
+go build -o bin/step14-contacts ./cmd/step14-contacts
+go build -o bin/step14 ./cmd/step14
 
 # Run a step directly (without building)
 go run ./cmd/step7
@@ -115,10 +101,13 @@ Each `cmd/stepN/` is an independent program:
 | 7 | 07-api-tool | Native Tool Calling | JSON Schema (production) |
 | 8 | 08-multi-tool | Multi-Tool Agent | LLM as intelligent router |
 | 9 | 09-agentic-loop | Agentic Loop | Call → Execute → Repeat pattern |
+| 10 | 10-mcp-server | MCP Server | Tool exposure via stdio |
+| 11 | 11-mcp-client | MCP Client | Tool discovery + calling |
+| 12 | 12-mcp-multi-tool | Multi-Tool MCP | Scalable tool server |
+| 13 | 13-mcp-with-llm | MCP + LLM | Complete production pattern |
+| 14 | 14-multi-server | Multi-Server MCP | Multiple server aggregation |
 
-**Current Status**: Steps 1-9 complete, currently debugging issues in steps 7-9
-
-**Future steps** (10-13): MCP server, MCP client, multi-tool MCP, MCP + LLM integration
+**Current Status**: Steps 1-14 complete
 
 ### Internal Packages
 
@@ -155,8 +144,10 @@ Each `cmd/stepN/` is an independent program:
 - Template loading from embedded FS
 - Static file serving
 
-**`internal/mcp`** - MCP protocol (future)
-- Placeholder for Model Context Protocol implementation
+**`internal/mcp`** - MCP protocol implementation
+- Model Context Protocol client for tool discovery and execution
+- Stdio-based communication with MCP servers
+- Tool namespacing for multi-server support
 
 ### Key Patterns
 
@@ -186,6 +177,12 @@ Each `cmd/stepN/` is an independent program:
   - If no tool_calls (finish_reason != "tool_calls"): return final answer
 - Includes trace logging for debugging (shows each iteration)
 - Safeguards: max iterations limit, token usage tracking
+
+**Step 14 - Multi-Server MCP Client**:
+- Connects to multiple MCP servers simultaneously (weather, calc, contacts)
+- Tool namespacing: `weather_get_weather`, `calc_calculate`, `contacts_get_contact`
+- Routes tool calls to correct server based on prefix
+- Production pattern: one host, many specialized servers
 
 **Tool Registration**:
 ```go
@@ -222,15 +219,16 @@ registry.Register(tools.Tool{
 
 Each step has a dedicated branch (`01-hello-chat`, `02-deepseek-integration`, etc.). The `main` branch tracks the latest stable step.
 
-**Current Branch**: `07-api-tool` - debugging tool calling issues that affect steps 7-9
+**Current Branch**: `14-multi-server` - multi-server MCP client
 
 **All Branches**:
 - Steps 1-6: ✅ Complete and stable
-- Steps 7-9: ✅ Implemented but debugging in progress
+- Steps 7-9: ✅ Complete
   - Step 7: Native tool calling with JSON Schema
   - Step 8: Multi-tool agent (weather, calculator, contacts) - LLM routes to correct tool
   - Step 9: Agentic loop - iterative call→execute→repeat with trace logging
-- Steps 10-13: 📋 Planned (MCP implementation)
+- Steps 10-13: ✅ MCP implementation complete
+- Step 14: ✅ Multi-server MCP client
 
 ## Technology Choices
 
