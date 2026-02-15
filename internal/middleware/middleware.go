@@ -13,12 +13,12 @@
 package middleware
 
 import (
-	"context"
-	"log"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
+	"c6-api-2/internal/auth"
 	"github.com/gin-gonic/gin"
 )
 
@@ -34,11 +34,12 @@ func NewRateLimiterConfig() *RateLimiterConfig {
 	}
 }
 
-// rateLimiter holds rate limiter state
-type rateLimiter struct {
-	mu              sync.Mutex
-	requests        map[string]*ipRequests
-	cleanupInterval time.Ticker
+// RateLimiter holds rate limiter state
+type RateLimiter struct {
+	mu                sync.Mutex
+	requestsPerMinute int
+	requests          map[string]*ipRequests
+	cleanupInterval   time.Ticker
 }
 
 type ipRequests struct {
@@ -47,9 +48,10 @@ type ipRequests struct {
 }
 
 // NewRateLimiter creates a new rate limiter
-func NewRateLimiter(cfg *RateLimiterConfig) *rateLimiter {
-	limiter := &rateLimiter{
-		requests: make(map[string]*ipRequests),
+func NewRateLimiter(cfg *RateLimiterConfig) *RateLimiter {
+	limiter := &RateLimiter{
+		requestsPerMinute: cfg.RequestsPerMinute,
+		requests:          make(map[string]*ipRequests),
 	}
 
 	// Start cleanup goroutine
@@ -59,7 +61,7 @@ func NewRateLimiter(cfg *RateLimiterConfig) *rateLimiter {
 }
 
 // Allow checks if request is allowed
-func (l *rateLimiter) Allow(ip string) bool {
+func (l *RateLimiter) Allow(ip string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -84,7 +86,7 @@ func (l *rateLimiter) Allow(ip string) bool {
 	}
 
 	// Check if under limit
-	if info.count >= limiter.requestsPerMinute {
+	if info.count >= l.requestsPerMinute {
 		return false
 	}
 
@@ -94,7 +96,7 @@ func (l *rateLimiter) Allow(ip string) bool {
 }
 
 // cleanup periodically resets old entries
-func (l *rateLimiter) cleanup() {
+func (l *RateLimiter) cleanup() {
 	for range l.cleanupInterval.C {
 		l.mu.Lock()
 		now := time.Now()
@@ -168,13 +170,19 @@ func (a *AuditLogger) GetLogs(count int) []AuditLog {
 // APIKeyMiddleware validates API keys from Authorization header
 func APIKeyMiddleware(validKeys map[string]bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		apiKey := c.GetHeader("Authorization")
+		authHeader := c.GetHeader("Authorization")
 
-		if apiKey == "" {
+		if authHeader == "" {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"error": "Missing API key",
 			})
 			return
+		}
+
+		apiKey := authHeader
+		// Remove "Bearer " prefix if present
+		if len(authHeader) > 7 && authHeader[:7] == "Bearer " {
+			apiKey = authHeader[7:]
 		}
 
 		// Simple key validation - in production, use proper API key store
@@ -189,8 +197,46 @@ func APIKeyMiddleware(validKeys map[string]bool) gin.HandlerFunc {
 	}
 }
 
+// JWTMiddleware validates JWT tokens from Authorization header
+func JWTMiddleware(secretKey string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		authHeader := c.GetHeader("Authorization")
+
+		if authHeader == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"error": "Missing authorization header",
+			})
+			return
+		}
+
+		// Extract token from "Bearer <token>" format
+		tokenParts := strings.Split(authHeader, " ")
+		if len(tokenParts) != 2 || tokenParts[0] != "Bearer" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"error": "Invalid authorization format",
+			})
+			return
+		}
+
+		token := tokenParts[1]
+
+		// Validate token
+		claims, err := auth.ValidateToken(token, secretKey)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"error": "Invalid or expired token",
+			})
+			return
+		}
+
+		// Set user ID in context
+		c.Set("user_id", claims.UserID)
+		c.Next()
+	}
+}
+
 // RateLimitMiddleware adds rate limiting
-func RateLimitMiddleware(limiter *rateLimiter) gin.HandlerFunc {
+func RateLimitMiddleware(limiter *RateLimiter) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ip := c.ClientIP()
 

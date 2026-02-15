@@ -38,7 +38,7 @@ All 18 steps of the AI Chatbot → AI Agent tutorial implemented in Go!
 - Step 15: Legacy HTTP/SSE transport (deprecated)
 - Step 16: Modern streamable HTTP transport (MCP 2025-11-05)
 - Step 17: Database persistence with conversation history and tool caching
-- Step 18: API key-based authentication with rate limiting and audit logging
+- Step 18: Authentication & Security (JWT, API keys, rate limiting, audit logging)
 
 ## The Complete Journey
 ```
@@ -55,7 +55,7 @@ Part 2: Tool Calling (Steps 5-9)
   Step 8:  Multi-Tool Agent
   Step 9:  Agentic Loop
 
-Part 3: MCP (Steps 10-17)
+Part 3: MCP (Steps 10-18)
   Step 10: MCP Server (stdio)
   Step 11: MCP Client
   Step 12: Multi-Tool MCP
@@ -64,11 +64,26 @@ Part 3: MCP (Steps 10-17)
   Step 15: Remote MCP via HTTP/SSE (Legacy)
   Step 16: Streamable HTTP (Modern - MCP 2025-11-05)
   Step 17: Database Persistence (SQLite)
+  Step 18: Authentication & Security (JWT, Rate Limiting, Audit)
 ```
 
-## Running Latest (Step 17 - Database Persistence)
+## Running Latest (Step 18 - Authentication & Security)
 ```bash
-# Run the database example
+# Run authentication demo
+go run ./cmd/step18-secured
+
+# This demonstrates:
+# - JWT token generation and validation
+# - API key authentication
+# - Rate limiting (60 requests/minute)
+# - Audit logging
+
+# Open http://localhost:7860 to see the UI
+```
+
+## Running Step 17 (Database Persistence)
+```bash
+# Run database example
 go run ./cmd/step17-db-example
 
 # This demonstrates:

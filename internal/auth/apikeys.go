@@ -16,6 +16,7 @@ package auth
 import (
 	"fmt"
 	"sync"
+	"time"
 )
 
 // APIKey represents an API key with permissions

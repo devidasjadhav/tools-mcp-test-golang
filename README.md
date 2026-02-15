@@ -417,27 +417,12 @@ go test -cover ./...
 
 Potential enhancements and next steps for this project:
 
-### Step 15: Remote MCP Servers via SSE
-- Add support for Server-Sent Events (SSE) transport
-- Run MCP servers as independent HTTP services
-- Enable remote tool servers (cloud-hosted, microservices)
-
-### Step 16: Database Integration
-- Add SQLite/PostgreSQL persistence layer
-- Conversation history and user sessions
-- Persistent tool state and caching
-
-### Step 17: Authentication & Security
-- JWT token-based authentication
-- API key management
-- Rate limiting and request throttling
-
-### Step 18: Streaming Responses
+### Step 19: Streaming Responses
 - Real-time streaming from LLM
 - Progressive tool execution updates
 - Better UX for long-running operations
 
-### Step 19: Additional MCP Servers
+### Step 20: Additional MCP Servers
 - **News Server**: Current news via NewsAPI
 - **Stock Server**: Real-time stock prices
 - **Translation Server**: Multi-language support

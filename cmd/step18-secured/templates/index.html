@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Step 18: Authentication & Security</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+        h1 {
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 1.5rem;
+        }
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .feature {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .feature h3 {
+            color: #667eea;
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+        }
+        .feature p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        .section {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+        .code-block {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            overflow-x: auto;
+        }
+        code {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            color: #333;
+        }
+        .api-endpoints {
+            list-style: none;
+        }
+        .api-endpoints li {
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background: #f9f9f9;
+            border-left: 4px solid #667eea;
+            border-radius: 4px;
+        }
+        .method {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+        .get {
+            background: #4caf50;
+            color: white;
+        }
+        .post {
+            background: #2196f3;
+            color: white;
+        }
+        .status {
+            color: #667eea;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Step 18: Authentication & Security</h1>
+            <p class="subtitle">Production-ready security features for AI Chatbot</p>
+
+            <div class="features">
+                <div class="feature">
+                    <h3>🔐 JWT Authentication</h3>
+                    <p>Token-based auth with expiration</p>
+                </div>
+                <div class="feature">
+                    <h3>⚡ Rate Limiting</h3>
+                    <p>60 requests per minute</p>
+                </div>
+                <div class="feature">
+                    <h3>📊 Audit Logging</h3>
+                    <p>Track all requests</p>
+                </div>
+                <div class="feature">
+                    <h3>🛡️ Secure Endpoints</h3>
+                    <p>Protected API routes</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>API Endpoints</h2>
+            <ul class="api-endpoints">
+                <li>
+                    <span class="method get">GET</span>
+                    <code>/api/health</code>
+                    <p>Check server status and features</p>
+                </li>
+                <li>
+                    <span class="method post">POST</span>
+                    <code>/api/token</code>
+                    <p>Generate JWT token with <code>{"user_id": "..."}</code></p>
+                </li>
+                <li>
+                    <span class="method post">POST</span>
+                    <code>/api/chat</code>
+                    <p>Protected endpoint (requires Authorization header)</p>
+                </li>
+                <li>
+                    <span class="method get">GET</span>
+                    <code>/api/audit?count=50</code>
+                    <p>View recent audit logs (admin only)</p>
+                </li>
+            </ul>
+        </div>
+
+        <div class="section">
+            <h2>Quick Test</h2>
+            <h3>1. Get a Token</h3>
+            <div class="code-block">
+                <code>curl -X POST http://localhost:7860/api/token \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": "user123"}</code>
+            </div>
+
+            <h3>2. Use the Token</h3>
+            <div class="code-block">
+                <code>curl -X POST http://localhost:7860/api/chat \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Hello!"}'</code>
+            </div>
+
+            <h3>3. Test Rate Limiting</h3>
+            <div class="code-block">
+                <code>for i in {1..70}; do
+  curl -X POST http://localhost:7860/api/chat \
+    -H "Authorization: Bearer YOUR_TOKEN" \
+    -H "Content-Type: application/json" \
+    -d '{"message": "test"}' &
+done; wait</code>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        console.log('Step 18: Authentication & Security Demo');
+        console.log('Ready for testing!');
+    </script>
+</body>
+</html>

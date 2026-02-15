@@ -139,6 +139,43 @@ Full integration test for modern streamable HTTP MCP (MCP 2025-11-05).
 | test-step14.sh | ✓ | ✓ | ✓ | ~60s | 14 |
 | test-step15.sh | ✓ | ✓ | ✓ | ~60s | 15 |
 | test-step16.sh | ✓ | ✓ | ✗ | ~30s | 16 |
+| test-step18.sh | ✓ | ✓ | ✓ | ~45s | 18 |
+
+---
+
+### 6. `test-step18.sh` - Step 18 Security Test
+Full security testing for authentication and rate limiting.
+
+```bash
+./scripts/test-step18.sh
+```
+
+**What it does:**
+- Builds Step 18 secured server
+- Starts authentication server
+- Tests JWT token generation
+- Tests API key authentication
+- Tests rate limiting (65 requests to trigger limit)
+- Tests audit logging
+- Validates protected endpoints
+- Tests multiple user sessions
+
+**Time:** ~45 seconds  
+**Use case:** Verifying authentication, rate limiting, and audit logging
+
+**Requirements:**
+- curl must be installed
+- Port 7860 must be free
+- No API key needed (uses demo key)
+
+**Security Tests:**
+- Valid token generation
+- Invalid user ID rejection
+- Unauthorized request blocking (401)
+- Invalid token rejection
+- Rate limit enforcement (60 req/min)
+- Audit log structure validation
+- Multi-user token isolation
 
 ---
 

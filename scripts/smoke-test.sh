@@ -86,6 +86,30 @@ else
     log_error "Step 15 remote MCP client compilation failed"
 fi
 
+# Test step 16 components
+log_info "Testing Step 16 components..."
+if go build -o /dev/null ./cmd/step16-mcp-http 2>/dev/null; then
+    log_success "Step 16 streamable HTTP server compiles"
+else
+    log_error "Step 16 streamable HTTP server compilation failed"
+fi
+
+# Test step 17 components
+log_info "Testing Step 17 components..."
+if go build -o /dev/null ./cmd/step17-db-example 2>/dev/null; then
+    log_success "Step 17 database example compiles"
+else
+    log_error "Step 17 database example compilation failed"
+fi
+
+# Test step 18 components
+log_info "Testing Step 18 components..."
+if go build -o /dev/null ./cmd/step18-secured 2>/dev/null; then
+    log_success "Step 18 authentication server compiles"
+else
+    log_error "Step 18 authentication server compilation failed"
+fi
+
 # Test internal packages
 log_info "Testing internal packages..."
 if go build ./internal/... 2>/dev/null; then

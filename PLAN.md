@@ -238,7 +238,7 @@ func RateLimiter(requestsPerMinute int) gin.HandlerFunc
 
 ---
 
-## Phase 4: Streaming Responses (Step 18)
+## Phase 4: Streaming Responses (Step 19)
 
 **Goal:** Real-time streaming UX
 
@@ -265,8 +265,8 @@ func HandleWebSocket(c *gin.Context)
 **Files:**
 - `internal/ai/streaming.go`
 - `internal/web/websocket.go`
-- `cmd/step18/static/chat.js` (WebSocket client)
-- `cmd/step18/main.go`
+- `cmd/step19-streaming/static/chat.js` (WebSocket client)
+- `cmd/step19-streaming/main.go`
 
 **Success Criteria:**
 - [ ] LLM responses stream token-by-token
