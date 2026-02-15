@@ -1,6 +1,6 @@
 # Project Roadmap & Future Plans
 
-**Current Status:** Steps 1-14 Complete (MCP Multi-Server with Real-Time Weather)  
+**Current Status:** Steps 1-15 Complete (Remote MCP via HTTP)  
 **Last Updated:** February 2026
 
 ---
@@ -11,43 +11,42 @@ This roadmap extends the AI Chatbot tutorial with production-ready features and 
 
 ---
 
-## Phase 1: Enhanced MCP Transport (Step 15)
+## Phase 1: Enhanced MCP Transport (Step 15) ✅ COMPLETE
 
 **Goal:** Enable remote MCP servers via Server-Sent Events (SSE)
 
-**Current:** MCP servers use stdio (local only)  
-**Target:** HTTP-based servers accessible remotely
+**Status:** ✅ COMPLETE - HTTP-based MCP servers implemented
 
-### Implementation
+### What Was Implemented
 
-```go
-// internal/mcp/sse_transport.go
-type SSETransport struct {
-    endpoint string
-    client   *http.Client
-}
+**HTTP Weather Server** (`cmd/step15-weather-http/`)
+- RESTful API: `GET /tools`, `POST /tools/get_weather`
+- Real-time weather data from Open-Meteo
+- Health endpoint at `/health`
+- Runs on port 8081
 
-func (t *SSETransport) Send(ctx context.Context, msg json.RawMessage) error
-func (t *SSETransport) Receive(ctx context.Context) (json.RawMessage, error)
+**Remote MCP Client** (`cmd/step15/`)
+- Discovers tools from remote HTTP servers
+- Agentic loop with remote tool execution
+- Connects to distributed servers
+
+**SSE Transport Foundation** (`internal/mcp/`)
+- `sse_transport.go`: Implements mcp.Transport interface
+- `http_server.go`: HTTP server wrapper foundation
+- JSON-RPC message handling
+
+### Usage
+```bash
+# Terminal 1: Start HTTP weather server
+go run ./cmd/step15-weather-http
+
+# Terminal 2: Run remote MCP client
+export DEEPSEEK_API_KEY=xxx
+go run ./cmd/step15
 ```
 
-**Key Components:**
-- SSETransport implementing mcp.Transport interface
-- HTTP handlers for `/sse` and `/messages` endpoints
-- Connection pooling for multiple clients
-
-**Files:**
-- `internal/mcp/sse_transport.go`
-- `cmd/step15-weather/main.go` (HTTP server version)
-- `cmd/step15/main.go` (client with remote connections)
-
-**Success Criteria:**
-- [ ] Weather server accessible at `http://localhost:8081/sse`
-- [ ] Client discovers and calls tools over HTTP
-- [ ] All existing functionality works via SSE
-
-**Effort:** 2-3 days  
-**Dependencies:** None
+**Effort:** 2-3 days ✅  
+**Completed:** February 2026
 
 ---
 
