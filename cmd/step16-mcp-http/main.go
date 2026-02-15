@@ -147,6 +147,10 @@ func handleMCP(c *gin.Context) {
 		sessionID = generateSessionID()
 	}
 
+	// Log the incoming request
+	fmt.Fprintf(os.Stderr, "\n📥 MCP Request [%s]: %s %s\n", time.Now().Format("15:04:05"), c.Request.Method, c.Request.URL.Path)
+	fmt.Fprintf(os.Stderr, "   Session: %s\n", sessionID)
+
 	// Read request body
 	body, err := io.ReadAll(c.Request.Body)
 	if err != nil {
@@ -179,6 +183,9 @@ func handleMCP(c *gin.Context) {
 	c.Header("Content-Type", "application/json")
 	c.Header("Mcp-Session-Id", sessionID)
 
+	// Log the method being called
+	fmt.Fprintf(os.Stderr, "   Method: %s\n", req.Method)
+
 	// Route to appropriate handler
 	var resp MCPResponse
 	resp.JSONRPC = "2.0"
@@ -186,20 +193,26 @@ func handleMCP(c *gin.Context) {
 
 	switch req.Method {
 	case "initialize":
+		fmt.Fprintf(os.Stderr, "   → Initializing MCP session\n")
 		resp.Result = handleInitialize()
 	case "tools/list":
+		fmt.Fprintf(os.Stderr, "   → Listing available tools\n")
 		resp.Result = handleToolsList()
 	case "tools/call":
+		fmt.Fprintf(os.Stderr, "   → Executing tool call\n")
 		result, err := handleToolCall(req.Params)
 		if err != nil {
+			fmt.Fprintf(os.Stderr, "   ✗ Error: %v\n", err)
 			resp.Error = &MCPError{
 				Code:    -32603,
 				Message: err.Error(),
 			}
 		} else {
+			fmt.Fprintf(os.Stderr, "   ✓ Success\n")
 			resp.Result = result
 		}
 	default:
+		fmt.Fprintf(os.Stderr, "   ✗ Unknown method: %s\n", req.Method)
 		resp.Error = &MCPError{
 			Code:    -32601,
 			Message: "Method not found: " + req.Method,
@@ -309,6 +322,8 @@ func getWeather(city string) (string, error) {
 		return "", fmt.Errorf("city name cannot be empty")
 	}
 
+	fmt.Fprintf(os.Stderr, "   🌍 Fetching weather for: %s\n", city)
+
 	lat, lon, country, err := geocodeCity(city)
 	if err != nil {
 		return "", err
@@ -340,6 +355,8 @@ func geocodeCity(city string) (lat, lon float64, country string, err error) {
 		strings.ReplaceAll(city, " ", "%20"),
 	)
 
+	fmt.Fprintf(os.Stderr, "   📡 Geocoding API: %s\n", url)
+
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Get(url)
 	if err != nil {
@@ -370,6 +387,8 @@ func fetchWeather(lat, lon float64) (*WeatherResponse, error) {
 		"https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto",
 		lat, lon,
 	)
+
+	fmt.Fprintf(os.Stderr, "   🌤️  Weather API: lat=%.4f, lon=%.4f\n", lat, lon)
 
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Get(url)
