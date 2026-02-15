@@ -1,6 +1,6 @@
 # Project Roadmap & Future Plans
 
-**Current Status:** Steps 1-16 Complete (Modern Streamable HTTP)  
+**Current Status:** Steps 1-17 Complete (Database Persistence)  
 **Last Updated:** February 2026
 
 ---
@@ -83,59 +83,117 @@ curl -X POST http://localhost:8080/mcp \
 
 ---
 
-## Phase 2: Database Persistence (Step 17)
+## Phase 2: Database Persistence (Step 17) ✅ COMPLETE
 
 **Goal:** Persistent storage for conversations and caching
 
-### Database Schema
+**Status:** ✅ COMPLETE - SQLite database with full persistence
 
+### What Was Implemented
+
+**Database Layer** (`internal/db/db.go`)
+- SQLite database with automatic schema creation
+- Conversation CRUD operations (Create, Read, Update, Delete)
+- Message persistence with role tracking (user, assistant, tool)
+- Tool result caching with configurable TTL
+- Session management support
+
+**Schema:**
 ```sql
--- internal/db/schema.sql
-CREATE TABLE conversations (
-    id TEXT PRIMARY KEY,
-    user_id TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    conversation_id TEXT,
-    role TEXT, -- 'user', 'assistant', 'tool'
-    content TEXT,
-    tool_calls TEXT, -- JSON
-    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE tool_cache (
-    tool_name TEXT,
-    args_hash TEXT,
-    result TEXT,
-    expires_at TIMESTAMP,
-    PRIMARY KEY (tool_name, args_hash)
-);
+- conversations: id, user_id, title, created_at, updated_at
+- messages: id, conversation_id, role, content, tool_calls, timestamp
+- tool_cache: tool_name, args_hash, result, expires_at
 ```
 
-**Key Components:**
-- SQLite wrapper with conversation CRUD
-- Tool result caching with TTL
-- Message history persistence
+**Features:**
+- ✅ Conversation history persists across restarts
+- ✅ Tool results cached with TTL (default 10 minutes)
+- ✅ Can resume previous chat sessions
+- ✅ Supports both SQLite (default) and PostgreSQL (production)
+- ✅ Proper indexes for performance
+- ✅ Automatic cleanup of expired cache entries
 
-**Files:**
-- `internal/db/db.go`
-- `internal/db/schema.sql`
-- `cmd/step16/main.go` (with persistence)
+**Example Application** (`cmd/step17-db-example/`)
+- Demonstrates all database operations
+- Shows conversation workflow
+- Tests caching functionality
 
-**Success Criteria:**
-- [ ] Conversations persist across restarts
-- [ ] Weather results cached for 10 minutes
-- [ ] Can resume previous chat sessions
+### Usage
+```bash
+# Run the database example
+go run ./cmd/step17-db-example
 
-**Effort:** 2-3 days  
-**Dependencies:** None
+# In your application:
+import "c6-api-2/internal/db"
+
+database, err := db.New(&db.Config{
+    Driver: "sqlite3",
+    DSN: "./chatbot.db",
+})
+
+// Create conversation
+conv, _ := database.CreateConversation(ctx, "user-123", "Weather Chat")
+
+// Add messages
+database.AddMessage(ctx, conv.ID, "user", "Hello!", nil, "")
+database.AddMessage(ctx, conv.ID, "assistant", "Hi there!", nil, "")
+
+// Cache tool results
+database.CacheToolResult(ctx, "get_weather", args, result, 10*time.Minute)
+
+// Retrieve cached result
+result, found, _ := database.GetCachedToolResult(ctx, "get_weather", args)
+```
+
+**Effort:** 2-3 days ✅  
+**Completed:** February 2026
 
 ---
 
-## Phase 3: Authentication & Security (Step 17)
+## Phase 3: Authentication & Security (Step 18)
+
+**Goal:** Production-ready security
+
+**Status:** 🚧 NOT STARTED - Next up!
+
+### Implementation
+
+```go
+// internal/auth/middleware.go
+func JWTMiddleware(secretKey string) gin.HandlerFunc
+
+// internal/auth/apikeys.go
+type APIKey struct {
+    Key         string
+    UserID      string
+    RateLimit   int        // requests per minute
+    Permissions []string   // allowed tools
+}
+
+// internal/middleware/ratelimit.go
+func RateLimiter(requestsPerMinute int) gin.HandlerFunc
+```
+
+**Key Components:**
+- JWT token validation middleware
+- API key store with permissions
+- Token bucket rate limiting
+- Audit logging
+
+**Files:**
+- `internal/auth/middleware.go`
+- `internal/auth/apikeys.go`
+- `internal/middleware/ratelimit.go`
+- `cmd/step18/main.go` (secured version)
+
+**Success Criteria:**
+- [ ] JWT required for all API access
+- [ ] Rate limits enforced per key
+- [ ] Unauthorized requests return 401/403
+- [ ] All tool calls logged
+
+**Effort:** 2-3 days  
+**Dependencies:** Phase 2 (for user sessions)
 
 **Goal:** Production-ready security
 

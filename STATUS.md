@@ -2,7 +2,7 @@
 
 ## Current Stage
 - Branch: `main`
-- Step 16: Streamable HTTP MCP Server (Modern Transport) 🎉
+- Step 17: Database Persistence with SQLite 🎉
 
 ## Completed Stages
 | Step | Branch | Description | Status |
@@ -24,17 +24,19 @@
 | 14 | 14-multi-server | Multi-Server MCP with Real-Time Weather | ✅ Complete |
 | 15 | 15-sse-transport | Remote MCP Servers via HTTP | ✅ Complete |
 | 16 | main | Streamable HTTP MCP Server (Modern Transport) | ✅ Complete |
+| 17 | main | Database Persistence (SQLite/PostgreSQL) | ✅ Complete |
 
 ## In Progress
-- [ ] Step 17: Database Persistence (SQLite/PostgreSQL)
+- [ ] Step 18: Authentication & Security (JWT/API Keys)
 - See PLAN.md for full roadmap
 
 ## Project Evolution
 
-All 16 steps of the AI Chatbot → AI Agent tutorial implemented in Go!
+All 17 steps of the AI Chatbot → AI Agent tutorial implemented in Go!
 - Steps 1-14: Complete tutorial with real-time weather
 - Step 15: Legacy HTTP/SSE transport (deprecated)
 - Step 16: Modern streamable HTTP transport (MCP 2025-11-05)
+- Step 17: Database persistence with conversation history and tool caching
 
 ## The Complete Journey
 ```
@@ -51,7 +53,7 @@ Part 2: Tool Calling (Steps 5-9)
   Step 8:  Multi-Tool Agent
   Step 9:  Agentic Loop
 
-Part 3: MCP (Steps 10-16)
+Part 3: MCP (Steps 10-17)
   Step 10: MCP Server (stdio)
   Step 11: MCP Client
   Step 12: Multi-Tool MCP
@@ -59,9 +61,24 @@ Part 3: MCP (Steps 10-16)
   Step 14: Multi-Server MCP (Real-Time Weather)
   Step 15: Remote MCP via HTTP/SSE (Legacy)
   Step 16: Streamable HTTP (Modern - MCP 2025-11-05)
+  Step 17: Database Persistence (SQLite)
 ```
 
-## Running Latest (Step 16 - Modern Streamable HTTP)
+## Running Latest (Step 17 - Database Persistence)
+```bash
+# Run the database example
+go run ./cmd/step17-db-example
+
+# This demonstrates:
+# - Conversation creation and storage
+# - Message persistence
+# - Tool result caching with TTL
+# - SQLite database with proper schema
+
+# Database file will be created: ./step17-example.db
+```
+
+## Running Step 16 (Modern Streamable HTTP)
 ```bash
 # Start the modern streamable HTTP server
 go run ./cmd/step16-mcp-http
