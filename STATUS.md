@@ -1,8 +1,8 @@
 # Project Status
 
 ## Current Stage
-- Branch: `14-multi-server`
-- Step 14: Multi-Server MCP Client with Real-Time Weather 🎉
+- Branch: `15-sse-transport`
+- Step 15: Remote MCP Servers via HTTP 🎉
 
 ## Completed Stages
 | Step | Branch | Description | Status |
@@ -22,14 +22,17 @@
 | 12 | 12-mcp-multi-tool | Multi-Tool MCP Server | ✅ Complete |
 | 13 | 13-mcp-with-llm | MCP + LLM Integration | ✅ Complete |
 | 14 | 14-multi-server | Multi-Server MCP with Real-Time Weather | ✅ Complete |
+| 15 | 15-sse-transport | Remote MCP Servers via HTTP | ✅ Complete |
 
 ## In Progress
-- [ ] Step 15: SSE Transport for Remote MCP Servers
+- [ ] Step 16: Database Persistence (SQLite/PostgreSQL)
 - See PLAN.md for full roadmap
 
 ## Project Evolution
 
-All 14 steps of the AI Chatbot → AI Agent tutorial implemented in Go, plus real-time weather integration!
+All 15 steps of the AI Chatbot → AI Agent tutorial implemented in Go!
+- Steps 1-14: Complete tutorial with real-time weather
+- Step 15: HTTP transport enabling remote MCP servers and cloud deployment
 
 ## The Complete Journey
 ```
@@ -46,15 +49,28 @@ Part 2: Tool Calling (Steps 5-9)
   Step 8:  Multi-Tool Agent
   Step 9:  Agentic Loop
 
-Part 3: MCP (Steps 10-14)
-  Step 10: MCP Server
+Part 3: MCP (Steps 10-15)
+  Step 10: MCP Server (stdio)
   Step 11: MCP Client
   Step 12: Multi-Tool MCP
   Step 13: MCP + LLM
   Step 14: Multi-Server MCP (Real-Time Weather)
+  Step 15: Remote MCP Servers via HTTP
 ```
 
-## Running Latest (Step 14)
+## Running Latest (Step 15)
+```bash
+# Terminal 1: Start the HTTP weather server
+go run ./cmd/step15-weather-http
+# Server runs on http://localhost:8081
+
+# Terminal 2: Run the remote MCP client
+export DEEPSEEK_API_KEY=your_key_here
+go run ./cmd/step15
+# Open http://localhost:7860
+```
+
+## Running Step 14
 ```bash
 # Quick start - builds and runs all servers
 export DEEPSEEK_API_KEY=your_key_here
@@ -70,12 +86,9 @@ go build -o bin/step14 ./cmd/step14
 # Open http://localhost:7860
 ```
 
-## Running Previous Steps
+## Running Previous Steps (1-13)
 ```bash
-# Build steps 1-13
-for i in {1..13}; do go build -o bin/step$i ./cmd/step$i; done
-
-# Run any step
+# Build and run any step
 export DEEPSEEK_API_KEY=your_key_here
 go run ./cmd/stepN  # where N is 1-13
 ```
