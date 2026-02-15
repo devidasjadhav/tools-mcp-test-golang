@@ -2,7 +2,7 @@
 
 ## Current Stage
 - Branch: `main`
-- Step 17: Database Persistence with SQLite 🎉
+- Step 18: Authentication & Security (API Keys) 🎉
 
 ## Completed Stages
 | Step | Branch | Description | Status |
@@ -23,20 +23,22 @@
 | 13 | 13-mcp-with-llm | MCP + LLM Integration | ✅ Complete |
 | 14 | 14-multi-server | Multi-Server MCP with Real-Time Weather | ✅ Complete |
 | 15 | 15-sse-transport | Remote MCP Servers via HTTP | ✅ Complete |
-| 16 | main | Streamable HTTP MCP Server (Modern Transport) | ✅ Complete |
+| 16 | 16-sse-transport | Streamable HTTP MCP Server (Modern Transport) | ✅ Complete |
 | 17 | main | Database Persistence (SQLite/PostgreSQL) | ✅ Complete |
+| 18 | main | Authentication & Security (API Keys) | ✅ Complete |
 
 ## In Progress
-- [ ] Step 18: Authentication & Security (JWT/API Keys)
+- [ ] Step 19: Streaming Responses
 - See PLAN.md for full roadmap
 
 ## Project Evolution
 
-All 17 steps of the AI Chatbot → AI Agent tutorial implemented in Go!
+All 18 steps of the AI Chatbot → AI Agent tutorial implemented in Go!
 - Steps 1-14: Complete tutorial with real-time weather
 - Step 15: Legacy HTTP/SSE transport (deprecated)
 - Step 16: Modern streamable HTTP transport (MCP 2025-11-05)
 - Step 17: Database persistence with conversation history and tool caching
+- Step 18: API key-based authentication with rate limiting and audit logging
 
 ## The Complete Journey
 ```

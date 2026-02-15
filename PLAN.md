@@ -469,6 +469,14 @@ When implementing future phases, prioritize:
 
 ---
 
+## In Progress
+- [ ] Step 19: Streaming Responses (token streaming, WebSocket, progress indicators)
+- [ ] Step 20: Additional MCP Servers (news, stocks, translation, files)
+- [ ] Step 21: Advanced Agent Patterns (planning, parallel execution, error recovery)
+- [ ] Step 22: Production Readiness (Docker, Kubernetes, monitoring)
+
+---
+
 ## Open Questions
 
 1. **Database**: SQLite (simplicity) or PostgreSQL (production)?
