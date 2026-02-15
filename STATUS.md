@@ -1,8 +1,8 @@
 # Project Status
 
 ## Current Stage
-- Branch: `main`
-- All 13 Steps Complete! 🎉
+- Branch: `14-multi-server`
+- Step 14: Multi-Server MCP Client with Real-Time Weather 🎉
 
 ## Completed Stages
 | Step | Branch | Description | Status |
@@ -21,10 +21,15 @@
 | 11 | 11-mcp-client | MCP Client | ✅ Complete |
 | 12 | 12-mcp-multi-tool | Multi-Tool MCP Server | ✅ Complete |
 | 13 | 13-mcp-with-llm | MCP + LLM Integration | ✅ Complete |
+| 14 | 14-multi-server | Multi-Server MCP with Real-Time Weather | ✅ Complete |
 
-## Project Complete!
+## In Progress
+- [ ] Step 15: SSE Transport for Remote MCP Servers
+- See PLAN.md for full roadmap
 
-All 13 steps of the AI Chatbot → AI Agent tutorial implemented in Go.
+## Project Evolution
+
+All 14 steps of the AI Chatbot → AI Agent tutorial implemented in Go, plus real-time weather integration!
 
 ## The Complete Journey
 ```
@@ -41,20 +46,36 @@ Part 2: Tool Calling (Steps 5-9)
   Step 8:  Multi-Tool Agent
   Step 9:  Agentic Loop
 
-Part 3: MCP (Steps 10-13)
+Part 3: MCP (Steps 10-14)
   Step 10: MCP Server
   Step 11: MCP Client
   Step 12: Multi-Tool MCP
   Step 13: MCP + LLM
+  Step 14: Multi-Server MCP (Real-Time Weather)
 ```
 
-## Running
+## Running Latest (Step 14)
 ```bash
-# Build all steps
+# Quick start - builds and runs all servers
+export DEEPSEEK_API_KEY=your_key_here
+./start-step14.sh
+
+# Or build manually
+go build -o bin/step14-weather ./cmd/step14-weather
+go build -o bin/step14-calc ./cmd/step14-calc
+go build -o bin/step14-contacts ./cmd/step14-contacts
+go build -o bin/step14 ./cmd/step14
+
+./start-step14.sh
+# Open http://localhost:7860
+```
+
+## Running Previous Steps
+```bash
+# Build steps 1-13
 for i in {1..13}; do go build -o bin/step$i ./cmd/step$i; done
 
-# Run step 13 with API key
+# Run any step
 export DEEPSEEK_API_KEY=your_key_here
-go run ./cmd/step13
-# Open http://localhost:7860
+go run ./cmd/stepN  # where N is 1-13
 ```
